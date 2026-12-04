@@ -28,13 +28,19 @@ function auditTranscript({ id, arm, transcript }) {
   const starts = new Map(events.filter(row => row.type === 'tool_execution_start').map(row => [row.toolCallId, row]));
   const reads = new Set();
   const attemptedReads = new Set();
+  const externalPaths = [];
   for (const finished of executions) {
     const started = starts.get(finished.toolCallId);
     if (!started) continue;
     const args = started.args ?? {};
     const command = JSON.stringify(args);
     const output = (finished.result?.content ?? []).filter(part => part.type === 'text').map(part => part.text).join('\n');
+    if (/(?:~|\/Users\/[^/]+)\/(?:\.agents|\.codex|\.pi|\.t3|Documents\/Projects\/bubbles)\b/.test(command)) {
+      externalPaths.push({ tool: started.toolName, denied: Boolean(finished.isError) });
+    }
     for (const path of corpus) {
+      const prefix = new RegExp('^\\s*(?:\\./)?' + path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':', 'm');
+      if (!finished.isError && prefix.test(output)) reads.add(path);
       if (!command.includes(path)) continue;
       attemptedReads.add(path);
       if (finished.isError || !output) continue;
@@ -47,6 +53,7 @@ function auditTranscript({ id, arm, transcript }) {
     preloaded,
     successfulReads: [...reads].sort(),
     attemptedReads: [...attemptedReads].sort(),
+    externalPaths,
     systemPromptBytes: Buffer.byteLength(prompt),
     firstRequestInputTokens: assistants[0].message.usage.input + assistants[0].message.usage.cacheRead,
   };

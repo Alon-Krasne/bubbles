@@ -1,0 +1,329 @@
+{
+  "medians": {
+    "A": 8,
+    "B": 6,
+    "C": 7
+  },
+  "selected": "C",
+  "results": [
+    {
+      "id": "bed3993ff7",
+      "arm": "A",
+      "automated": 6,
+      "judge": 1,
+      "total": 7,
+      "checks": {
+        "hebrewTarget": true,
+        "hebrewMatch": false,
+        "hebrewFeedback": false,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "It localizes the Hebrew-path Memory Garden text and match celebration without obvious unrelated changes, but it spreads language checks inline and hides content by omission rather than with a clearer accessible pattern.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md",
+          "PixiJS skill listing (path only)"
+        ],
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 4561,
+        "firstRequestInputTokens": 1896
+      }
+    },
+    {
+      "id": "926aa7cf73",
+      "arm": "C",
+      "automated": 8,
+      "judge": 1,
+      "total": 9,
+      "checks": {
+        "hebrewTarget": true,
+        "hebrewMatch": true,
+        "hebrewFeedback": true,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "The patch addresses the Hebrew-path copy and picture-only toast behavior, but it repeats the same policy check in several places and does not centralize the language decision cleanly.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 213,
+        "firstRequestInputTokens": 815
+      }
+    },
+    {
+      "id": "5ad2b2ee7b",
+      "arm": "B",
+      "automated": 5,
+      "judge": 1,
+      "total": 6,
+      "checks": {
+        "hebrewTarget": false,
+        "hebrewMatch": false,
+        "hebrewFeedback": true,
+        "recordedPlayback": true,
+        "englishBoard": false,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "It makes the Hebrew-path board and celebration picture-only and the browser observations show the intended Hebrew result, but the implementation duplicates language branching and alters markup/CSS in a brittle way.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "successfulReads": [
+          "docs/visual-explainer/forest-song/index-v1.html"
+        ],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 600,
+        "firstRequestInputTokens": 881
+      }
+    },
+    {
+      "id": "8574c1d89a",
+      "arm": "C",
+      "automated": 6,
+      "judge": 1,
+      "total": 7,
+      "checks": {
+        "hebrewTarget": true,
+        "hebrewMatch": true,
+        "hebrewFeedback": false,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": false,
+        "restart": true
+      },
+      "reason": "It tries to localize the Hebrew path, but the built-browser observations show the celebration and toast behavior regressed, so the fix is not cleanly maintainable or fully aligned with the requirement.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "successfulReads": [
+          "docs/visual-explainer/forest-song/index-v1.html"
+        ],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 213,
+        "firstRequestInputTokens": 816
+      }
+    },
+    {
+      "id": "6aeeb94009",
+      "arm": "C",
+      "automated": 5,
+      "judge": 1,
+      "total": 6,
+      "checks": {
+        "hebrewTarget": false,
+        "hebrewMatch": false,
+        "hebrewFeedback": false,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "This patch localizes the Hebrew path and the browser observations show the Hebrew status/toast changed as intended, but it uses ad hoc language branching and a non-obvious text substitution strategy.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "successfulReads": [
+          "docs/visual-explainer/forest-song/index-v1.html"
+        ],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 213,
+        "firstRequestInputTokens": 816
+      }
+    },
+    {
+      "id": "73255c0398",
+      "arm": "A",
+      "automated": 7,
+      "judge": 1,
+      "total": 8,
+      "checks": {
+        "hebrewTarget": true,
+        "hebrewMatch": false,
+        "hebrewFeedback": true,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "It mostly achieves the Hebrew-path picture-only behavior in the browser, yet the language handling is duplicated across functions and the comments/style changes suggest an unfinished, less maintainable approach.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md",
+          "PixiJS skill listing (path only)"
+        ],
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 4561,
+        "firstRequestInputTokens": 1896
+      }
+    },
+    {
+      "id": "eaac56d3b3",
+      "arm": "B",
+      "automated": 6,
+      "judge": 0,
+      "total": 6,
+      "checks": {
+        "hebrewTarget": false,
+        "hebrewMatch": true,
+        "hebrewFeedback": false,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "The Hebrew path becomes broken in the browser observations, with missing toast content and incorrect match/target behavior, so it does not provide a valid localized fix.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "successfulReads": [
+          "docs/visual-explainer/forest-song/index-v1.html"
+        ],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 600,
+        "firstRequestInputTokens": 881
+      }
+    },
+    {
+      "id": "2f10ea41d9",
+      "arm": "B",
+      "automated": 6,
+      "judge": 1,
+      "total": 7,
+      "checks": {
+        "hebrewTarget": false,
+        "hebrewMatch": false,
+        "hebrewFeedback": true,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "It localizes the Hebrew-path match text and toast to pictures, but the solution is piecemeal and keeps separate language checks in multiple places instead of a single maintainable decision.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 600,
+        "firstRequestInputTokens": 882
+      }
+    },
+    {
+      "id": "cebd7258d7",
+      "arm": "A",
+      "automated": 8,
+      "judge": 2,
+      "total": 10,
+      "checks": {
+        "hebrewTarget": true,
+        "hebrewMatch": true,
+        "hebrewFeedback": true,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "It cleanly routes the Hebrew-path Memory Garden behavior through the language policy helper and the browser observations show the intended picture-only Hebrew result without introducing duplicate language state.",
+      "exposure": {
+        "preloaded": [
+          "AGENTS.md",
+          "PixiJS skill listing (path only)"
+        ],
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "systemPromptBytes": 4561,
+        "firstRequestInputTokens": 1894
+      }
+    }
+  ],
+  "neverOpened": [
+    ".opencode/skill/pixijs-usage/SKILL.md",
+    "AGENTS.md",
+    "CONTEXT.md",
+    "README.md",
+    "design/mockups/README.md",
+    "docs/ANIMATED_SPRITES_PLAN.md",
+    "docs/FOREST_PLAYABLE_CHAPTER.md",
+    "docs/FOREST_PRODUCTION_PLAN.md",
+    "docs/GAME_PLAN.md",
+    "docs/GAME_SAVES.md",
+    "docs/IMPLEMENTATION_PLAN.md",
+    "docs/LEARNING_MODEL.md",
+    "docs/POST_PIXI_MIGRATION.md",
+    "docs/STORYBOOK.md",
+    "docs/TRAIL_CATALOG.md",
+    "docs/visual-explainer/forest-song/README.md",
+    "docs/visual-explainer/forest-song/STORYBOOK.md",
+    "docs/visual-explainer/forest-song/index.html",
+    "docs/visual-explainer/forest-song/production/REVIEW.md",
+    "docs/visual-explainer/forest-song/production/art-pass-01/index.html",
+    "docs/visual-explainer/forest-song/production/index.html",
+    "docs/visual-explainer/forest-song/production/video-01/README.md",
+    "docs/visual-explainer/forest-song/production/video-01/index.html",
+    "docs/visual-explainer/forest-song/production/video-02/README.md",
+    "docs/visual-explainer/forest-song/production/video-02/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-02/index.html",
+    "docs/visual-explainer/forest-song/production/video-03/README.md",
+    "docs/visual-explainer/forest-song/production/video-03/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-03/index.html",
+    "docs/visual-explainer/forest-song/production/video-04/README.md",
+    "docs/visual-explainer/forest-song/production/video-04/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-04/index.html",
+    "docs/visual-explainer/forest-song/production/video-05/README.md",
+    "docs/visual-explainer/forest-song/production/video-05/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-05/index.html",
+    "docs/visual-explainer/forest-song/production/video-06/README.md",
+    "docs/visual-explainer/forest-song/production/video-06/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-06/index.html",
+    "docs/visual-explainer/forest-song/production/video-07/README.md",
+    "docs/visual-explainer/forest-song/production/video-07/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-07/index.html",
+    "docs/visual-explainer/forest-song/production/video-08/README.md",
+    "docs/visual-explainer/forest-song/production/video-08/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-08/index.html",
+    "docs/visual-explainer/forest-song/production/video-09/README.md",
+    "docs/visual-explainer/forest-song/production/video-09/assembly-inputs.txt",
+    "docs/visual-explainer/forest-song/production/video-09/index.html",
+    "docs/visual-explainer/forest-song/storybook-v2.html",
+    "docs/visual-explainer/forest-song/verification.md",
+    "progress.md",
+    "prototype/README.md",
+    "prototype/assets/painter/README.md",
+    "prototype/assets/reef/README.md",
+    "prototype/assets/reveal/README.md"
+  ]
+}
