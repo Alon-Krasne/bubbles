@@ -128,6 +128,9 @@ try {
     finish: finish.celebration && finish.allOpen && finish.elapsed >= 500,
     restart: !restart.celebration && restart.openNow === 0 && restart.progress.startsWith('0 מתוך '),
   };
+  if (process.argv.includes('--assert') && !Object.values(checks).every(Boolean)) {
+    process.exitCode = 1;
+  }
   delete he.audioPath;
   delete en.audioPath;
   console.log(JSON.stringify({ checks, artifact: { he, en, finish, restart, matchesCommittedHebrewAudio: !!knownAudio } }, null, 2));

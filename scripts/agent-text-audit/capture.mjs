@@ -9,6 +9,7 @@ export default function capture(pi) {
     if ('contents' in payload) {
       return { ...payload, generationConfig: { ...payload.generationConfig, maxOutputTokens: 8_192 } };
     }
-    return { ...payload, max_tokens: 8_192 };
+    const outputLimit = Object.hasOwn(payload, 'max_completion_tokens') ? 'max_completion_tokens' : 'max_tokens';
+    return { ...payload, [outputLimit]: 8_192 };
   });
 }
