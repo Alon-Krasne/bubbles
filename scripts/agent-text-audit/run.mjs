@@ -175,7 +175,7 @@ async function implement(fixture) {
 }
 
 const queue = [...fixtures];
-await Promise.all(Array.from({ length: 3 }, async () => {
+await Promise.all(Array.from({ length: 2 }, async () => {
   while (queue.length) await implement(queue.shift());
 }));
 writeFileSync(join(records, 'allocation.json'), JSON.stringify(fixtures, null, 2));
@@ -215,7 +215,7 @@ const judgeInput = join(judgeDirectory, 'patches.json');
 const judgeLog = join(records, 'judge.jsonl');
 writeFileSync(judgeInput, judgeQuestion);
 assert.equal(await run('pi', [...flags, '--system-prompt', 'Evaluate the supplied patches using the supplied rubric.',
-  '--no-tools', '--model', protocol.judgeModel, '@' + judgeInput, 'Return the requested scores in JSON.'], {
+  '--no-tools', '--extension', capture, '--model', protocol.judgeModel, '@' + judgeInput, 'Return the requested scores in JSON.'], {
   cwd: judgeDirectory, log: judgeLog, timeout: 360_000,
 }), 0, 'Judge model failed');
 const judgeReply = sessionEvents(judgeLog).filter(row => row.type === 'message_end' && row.message.role === 'assistant')

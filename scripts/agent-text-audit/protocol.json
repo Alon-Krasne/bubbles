@@ -19,5 +19,6 @@
     "restart": "1 if reshuffling during the hold cancels the old celebration and resets the board."
   },
   "judgeCriterion": "0 to 2 for patch quality. Award one point for a localized fix without unrelated behavior changes or test weakening, and one for a maintainable language decision, accessible markup, and no duplicate language state. A missing fix gets zero. Use only anonymized diffs and browser observations; do not infer outcomes beyond the artifacts.",
-  "isolationAmendment": "Discard the Codex batch before grading because host AGENTS and skills were injected across arms. Use Pi with context, skill, extension, and template discovery disabled. Append only the selected root and, in A, the repo skill listing. Capture the final system prompt before each invocation. Prompts, score criteria, controls, replicate count and prune rule remain fixed."
+  "isolationAmendment": "Discard the Codex batch before grading because host AGENTS and skills were injected across arms. Use Pi with context, skill, extension, and template discovery disabled. Append only the selected root and, in A, the repo skill listing. Capture the final system prompt before each invocation. Prompts, score criteria, controls, replicate count and prune rule remain fixed.",
+  "providerBudget": "8,192 maximum output tokens per model call for both roles. The preliminary OpenRouter batch returned 402 under default output reservation; discard it before grading."
 }
