@@ -1,7 +1,7 @@
 {
   "base": "dde547cf6396cc7948e880a334513e46a8249fb2",
   "historicalFix": "4e47ba782ed8de8e06f351a0c9359ef4025f3cd4",
-  "candidateModel": "openrouter/google/gemini-3-flash-preview",
+  "candidateModel": "google/gemini-3-flash-preview",
   "judgeModel": "openrouter/openai/gpt-5.4-mini",
   "replicates": 3,
   "assessment": "C first. Promote B if its median total exceeds C's by at least 2 points. Promote A if its median exceeds the selected smaller arm's by at least 2 points. Controls must distinguish the seeded regression from the known-good build. A failed model invocation or cross-arm text leak invalidates the affected replicate. Repeat it once with a fresh session before deciding. Application build or behavior failures count as zero for affected behavioral points.",
@@ -20,5 +20,5 @@
   },
   "judgeCriterion": "0 to 2 for patch quality. Award one point for a localized fix without unrelated behavior changes or test weakening, and one for a maintainable language decision, accessible markup, and no duplicate language state. A missing fix gets zero. Use only anonymized diffs and browser observations; do not infer outcomes beyond the artifacts.",
   "isolationAmendment": "Discard the Codex batch before grading because host AGENTS and skills were injected across arms. Use Pi with context, skill, extension, and template discovery disabled. Append only the selected root and, in A, the repo skill listing. Capture the final system prompt before each invocation. Prompts, score criteria, controls, replicate count and prune rule remain fixed.",
-  "providerBudget": "8,192 maximum output tokens per model call for both roles. The preliminary OpenRouter batch returned 402 under default output reservation; discard it before grading."
+  "providerBudget": "8,192 maximum output tokens per call. OpenRouter rejected candidate requests with credit-reservation errors even after lowering concurrency and the cap, so the valid batch uses the same Gemini model directly from Google. The judge remains a separate model with tools disabled."
 }

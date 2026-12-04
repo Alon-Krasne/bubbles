@@ -175,7 +175,7 @@ async function implement(fixture) {
 }
 
 const queue = [...fixtures];
-await Promise.all(Array.from({ length: 2 }, async () => {
+await Promise.all(Array.from({ length: 3 }, async () => {
   while (queue.length) await implement(queue.shift());
 }));
 writeFileSync(join(records, 'allocation.json'), JSON.stringify(fixtures, null, 2));
