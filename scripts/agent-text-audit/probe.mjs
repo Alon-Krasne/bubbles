@@ -1,30 +1,32 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
+import { promisify } from 'node:util';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { preview } from 'vite';
 
 const root = resolve(process.argv[2]);
-const server = await preview({
-  root, configFile: false, logLevel: 'silent',
-  preview: { host: '127.0.0.1', port: 0 },
+const server = spawn(process.execPath, [resolve(import.meta.dirname, '../serve-save-test.mjs'), '0'], {
+  cwd: root, stdio: ['ignore', 'pipe', 'inherit'],
 });
-const base = `http://127.0.0.1:${server.httpServer.address().port}`;
+const stopped = once(server, 'exit');
+const lines = createInterface({ input: server.stdout });
 const session = randomUUID();
-const browser = (...args) => execFileSync('agent-browser', ['--session', session, ...args], {
-  encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'pipe'],
-});
+const browser = async (...args) => (await promisify(execFile)('agent-browser', ['--session', session, ...args], {
+  encoding: 'utf8', timeout: 30_000,
+})).stdout;
 
-function open(language) {
+async function open(base, language) {
   const query = new URLSearchParams({
     host: 'world-map', activity: 'memory-garden', level: 'trail-memory-1', stage: '1',
-    profile: 'lotem', profileName: 'לוטם', profileEmoji: '🌸', destination: 'wonder',
+    profile: 'lotem', profileName: 'לוטם', profileEmoji: '🫧', destination: 'wonder',
     profileCharacter: 'dinosaur', profileLanguage: language,
   });
-  browser('open', `${base}/index.html?${query}`);
-  browser('wait', '.memory-card');
+  await browser('open', `${base}/index.html?${query}`);
+  await browser('wait', '.memory-card');
 }
-const inspect = (fn, ...args) => JSON.parse(browser('eval', `(${fn})(${args.map(value => JSON.stringify(value)).join(',')})`));
+const inspect = async (fn, ...args) => JSON.parse(await browser('eval', `(${fn})(${args.map(value => JSON.stringify(value)).join(',')})`));
 
 async function observeBoard(language) {
   const cards = [...document.querySelectorAll('.memory-card')];
@@ -94,19 +96,25 @@ async function observeFinish(restart) {
 }
 
 try {
-  open('he');
-  const he = inspect(observeBoard, 'he');
+  const base = await new Promise((resolve, reject) => {
+    stopped.then(([code]) => reject(new Error('Local save fixture exited: ' + code)), reject);
+    lines.on('line', line => {
+      if (line.startsWith('Local D1 browser acceptance: ')) resolve(line.split('acceptance: ')[1]);
+    });
+  });
+  await open(base, 'he');
+  const he = await inspect(observeBoard, 'he');
   const knownAudio = he.audioReady && he.audioPath.startsWith('/assets/') &&
     Buffer.from(await (await fetch(base + he.audioPath)).arrayBuffer()).equals(
       await readFile(resolve(root, 'src/assets/audio/vocabulary/he/words', he.wordId + '.mp3')),
     );
-  open('en');
-  const en = inspect(observeBoard, 'en');
-  browser('set', 'media', 'light', 'reduced-motion');
-  open('he');
-  const finish = inspect(observeFinish, false);
-  open('he');
-  const restart = inspect(observeFinish, true);
+  await open(base, 'en');
+  const en = await inspect(observeBoard, 'en');
+  await browser('set', 'media', 'light', 'reduced-motion');
+  await open(base, 'he');
+  const finish = await inspect(observeFinish, false);
+  await open(base, 'he');
+  const restart = await inspect(observeFinish, true);
   const latin = /[a-z]/i;
   const hebrew = /[א-ת]/;
   const checks = {
@@ -125,8 +133,10 @@ try {
   console.log(JSON.stringify({ checks, artifact: { he, en, finish, restart, matchesCommittedHebrewAudio: !!knownAudio } }, null, 2));
 } finally {
   try {
-    browser('close');
+    await browser('close');
   } finally {
-    await new Promise((resolve, reject) => server.httpServer.close(error => error ? reject(error) : resolve()));
+    lines.close();
+    server.kill('SIGINT');
+    await stopped;
   }
 }
