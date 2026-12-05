@@ -26,17 +26,28 @@ export const sandbox = (campaign, capture, path, prompt) => [
 export function run(command, args, { cwd, log, timeout, env = {} }) {
   return new Promise((done, fail) => {
     const child = spawn(command, args, {
-      cwd, stdio: ['ignore', 'pipe', 'pipe'],
+      cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, ...env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
     });
     const out = createWriteStream(log);
     child.stdout.pipe(out, { end: false });
     child.stderr.pipe(createWriteStream(log + '.stderr'));
-    const timer = setTimeout(() => child.kill('SIGTERM'), timeout);
-    child.once('error', fail);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        process.kill(-child.pid, 'SIGKILL');
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+      }
+    }, timeout);
+    child.once('error', error => {
+      clearTimeout(timer);
+      fail(error);
+    });
     child.once('close', code => {
       clearTimeout(timer);
-      out.end(() => done(code));
+      out.end(() => done(timedOut ? null : code));
     });
   });
 }

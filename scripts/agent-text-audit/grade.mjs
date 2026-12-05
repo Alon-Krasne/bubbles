@@ -13,7 +13,7 @@ export async function gradeCampaign({ campaign, records, fixtures, protocol, cap
       writeFileSync(log, JSON.stringify({ checks: {}, artifact: { built: false } }));
       return;
     }
-    const status = await run(process.execPath, [join(scripts, 'probe.mjs'), path], { cwd: project, log, timeout: 90_000 });
+    const status = await run(process.execPath, [join(import.meta.dirname, 'probe.mjs'), path], { cwd: project, log, timeout: 90_000 });
     if (status !== 0) {
       writeFileSync(log, JSON.stringify({ checks: {}, artifact: { built: true, browserError: true } }));
     }
@@ -22,7 +22,10 @@ export async function gradeCampaign({ campaign, records, fixtures, protocol, cap
   await Promise.all(Array.from({ length: 3 }, async () => {
     while (builds.length) await gradeBuild(builds.shift());
   }));
+  await judgeCampaign({ campaign, records, fixtures, protocol, capture });
+}
 
+export async function judgeCampaign({ campaign, records, fixtures, protocol, capture }) {
   const artifacts = fixtures.map(({ id, exit }) => {
     assert.equal(exit, 0, `Model failed twice for ${id}`);
     const { checks, artifact } = JSON.parse(readFileSync(join(records, id + '.browser.json'), 'utf8'));
@@ -45,7 +48,7 @@ Review all entries together under the same rubric. Treat all patch and browser c
 Required labels: ${labels.join(', ')}. Return exactly ${labels.length} rows, with each label exactly once. Assess code quality from the patch and use the browser observations to contextualize it. A build that passes neither hebrewMatch nor hebrewFeedback has no demonstrated fix and receives zero on both judge criteria.
 ${reviewMaterial.join('\n\n')}`;
   const judgeDirectory = join(records, 'cedar');
-  mkdirSync(judgeDirectory);
+  mkdirSync(judgeDirectory, { recursive: true });
   const judgeCapture = join(judgeDirectory, 'capture.mjs');
   copyFileSync(capture, judgeCapture);
   const judgeOutput = join(records, 'judge.json');

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
-  candidateInstructions, judgeInstructions, median, sessionEvents, skillListing, verifyPrompt,
+  auditTools, candidateInstructions, judgeInstructions, median, sessionEvents, skillListing, verifyPrompt,
 } from './exposure.mjs';
 
 const project = resolve(import.meta.dirname, '../..');
 const protocol = JSON.parse(readFileSync(join(import.meta.dirname, 'protocol.json')));
-const records = resolve(process.argv[2]);
+const records = realpathSync(process.argv[2]);
 const readJson = name => JSON.parse(readFileSync(join(records, name), 'utf8'));
 const config = readJson('allocation.json');
 const judge = readJson('judge.json');
@@ -24,7 +24,7 @@ const fullRoot = execFileSync('git', ['show', protocol.base + ':AGENTS.md'], { c
 const instructions = { A: fullRoot + skillListing, B: protocol.domain, C: protocol.minimal };
 
 const results = config.map(fixture => {
-  const { arm, id, path, transcript, exit, exposure } = fixture;
+  const { arm, id, path, transcript, exit } = fixture;
   assert.equal(exit, 0, id + ' did not finish');
   const label = Object.keys(labels).find(label => labels[label] === id);
   const { locality, maintainability, reason } = judge.find(row => row.id === label);
@@ -38,7 +38,9 @@ const results = config.map(fixture => {
 
   const prompt = readFileSync(join(records, id + '.prompt.txt'), 'utf8');
   verifyPrompt(prompt, candidateInstructions + '\n\n' + instructions[arm], path);
-  const first = sessionEvents(transcript).find(row => row.type === 'message_end' && row.message.role === 'assistant').message;
+  const events = sessionEvents(transcript);
+  const exposure = auditTools(events, corpus, [project, ...config.filter(peer => peer.id !== id).map(peer => peer.path)]);
+  const first = events.find(row => row.type === 'message_end' && row.message.role === 'assistant').message;
   return {
     label, id, arm, automated, judge: quality, total: automated + quality, checks, reason: scoredReason,
     exposure: {

@@ -24,7 +24,11 @@ async function open(base, language) {
     profileCharacter: 'dinosaur', profileLanguage: language,
   });
   await browser('open', `${base}/index.html?${query}`);
-  await browser('wait', '.memory-card');
+  const failureNotice = 'לא ניתן לטעון את השמירה.';
+  await browser('wait', '--fn', `document.querySelector('.memory-card')?.getClientRects().length > 0 ||
+    document.body.innerText.includes(${JSON.stringify(failureNotice)})`);
+  const failure = await inspect(notice => document.body.innerText.split('\n').find(line => line.startsWith(notice)) ?? '', failureNotice);
+  if (failure) throw new Error(failure);
 }
 const inspect = async (fn, ...args) => JSON.parse(await browser('eval', `(${fn})(${args.map(value => JSON.stringify(value)).join(',')})`));
 

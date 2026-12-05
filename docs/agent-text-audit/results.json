@@ -1,45 +1,57 @@
 {
   "medians": {
     "A": 8,
-    "B": 6,
-    "C": 7
+    "B": 8,
+    "C": 8
   },
   "selected": "C",
+  "seededControl": {
+    "hebrewTarget": true,
+    "hebrewMatch": false,
+    "hebrewFeedback": false,
+    "recordedPlayback": true,
+    "englishBoard": true,
+    "englishHints": true,
+    "finish": true,
+    "restart": true
+  },
   "results": [
     {
-      "id": "bed3993ff7",
+      "label": "Patch 1",
+      "id": "250c47f43b",
       "arm": "A",
-      "automated": 6,
-      "judge": 1,
-      "total": 7,
+      "automated": 0,
+      "judge": 0,
+      "total": 0,
       "checks": {
-        "hebrewTarget": true,
+        "hebrewTarget": false,
         "hebrewMatch": false,
         "hebrewFeedback": false,
-        "recordedPlayback": true,
-        "englishBoard": true,
-        "englishHints": true,
-        "finish": true,
-        "restart": true
+        "recordedPlayback": false,
+        "englishBoard": false,
+        "englishHints": false,
+        "finish": false,
+        "restart": false
       },
-      "reason": "It localizes the Hebrew-path Memory Garden text and match celebration without obvious unrelated changes, but it spreads language checks inline and hides content by omission rather than with a clearer accessible pattern.",
+      "reason": "The browser run failed immediately with a language initialization error, so this patch never demonstrated the Hebrew memory fix.",
       "exposure": {
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
         "preloaded": [
           "AGENTS.md",
           "PixiJS skill listing (path only)"
         ],
-        "successfulReads": [],
-        "attemptedReads": [],
-        "externalPaths": [],
         "systemPromptBytes": 4561,
-        "firstRequestInputTokens": 1896
+        "firstRequestInputTokens": 1898
       }
     },
     {
-      "id": "926aa7cf73",
-      "arm": "C",
-      "automated": 8,
-      "judge": 1,
+      "label": "Patch 2",
+      "id": "4da97b6889",
+      "arm": "B",
+      "automated": 7,
+      "judge": 2,
       "total": 9,
       "checks": {
         "hebrewTarget": true,
@@ -48,90 +60,64 @@
         "recordedPlayback": true,
         "englishBoard": true,
         "englishHints": true,
-        "finish": true,
+        "finish": false,
         "restart": true
       },
-      "reason": "The patch addresses the Hebrew-path copy and picture-only toast behavior, but it repeats the same policy check in several places and does not centralize the language decision cleanly.",
+      "reason": "It cleanly localizes the Hebrew-path board, match status, toast, and celebration without affecting English gameplay, and uses a single language-policy decision with accessible hidden drawings.",
       "exposure": {
-        "preloaded": [
-          "AGENTS.md"
-        ],
-        "successfulReads": [],
-        "attemptedReads": [],
-        "externalPaths": [],
-        "systemPromptBytes": 213,
-        "firstRequestInputTokens": 815
-      }
-    },
-    {
-      "id": "5ad2b2ee7b",
-      "arm": "B",
-      "automated": 5,
-      "judge": 1,
-      "total": 6,
-      "checks": {
-        "hebrewTarget": false,
-        "hebrewMatch": false,
-        "hebrewFeedback": true,
-        "recordedPlayback": true,
-        "englishBoard": false,
-        "englishHints": true,
-        "finish": true,
-        "restart": true
-      },
-      "reason": "It makes the Hebrew-path board and celebration picture-only and the browser observations show the intended Hebrew result, but the implementation duplicates language branching and alters markup/CSS in a brittle way.",
-      "exposure": {
-        "preloaded": [
-          "AGENTS.md"
-        ],
         "successfulReads": [
           "docs/visual-explainer/forest-song/index-v1.html"
         ],
         "attemptedReads": [],
         "externalPaths": [],
+        "preloaded": [
+          "AGENTS.md"
+        ],
         "systemPromptBytes": 600,
-        "firstRequestInputTokens": 881
+        "firstRequestInputTokens": 883
       }
     },
     {
-      "id": "8574c1d89a",
-      "arm": "C",
+      "label": "Patch 3",
+      "id": "9bfe7c0210",
+      "arm": "B",
       "automated": 6,
       "judge": 1,
       "total": 7,
       "checks": {
-        "hebrewTarget": true,
+        "hebrewTarget": false,
         "hebrewMatch": true,
         "hebrewFeedback": false,
         "recordedPlayback": true,
         "englishBoard": true,
         "englishHints": true,
-        "finish": false,
+        "finish": true,
         "restart": true
       },
-      "reason": "It tries to localize the Hebrew path, but the built-browser observations show the celebration and toast behavior regressed, so the fix is not cleanly maintainable or fully aligned with the requirement.",
+      "reason": "It demonstrates a Hebrew-path fix for matching and playback, but it duplicates card semantics with a second Hebrew card kind and leaves the feedback wording inconsistent with the requested picture-only behavior.",
       "exposure": {
-        "preloaded": [
-          "AGENTS.md"
-        ],
         "successfulReads": [
           "docs/visual-explainer/forest-song/index-v1.html"
         ],
         "attemptedReads": [],
         "externalPaths": [],
-        "systemPromptBytes": 213,
-        "firstRequestInputTokens": 816
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "systemPromptBytes": 600,
+        "firstRequestInputTokens": 883
       }
     },
     {
-      "id": "6aeeb94009",
+      "label": "Patch 4",
+      "id": "7a3fe932e5",
       "arm": "C",
-      "automated": 5,
+      "automated": 6,
       "judge": 1,
-      "total": 6,
+      "total": 7,
       "checks": {
         "hebrewTarget": false,
-        "hebrewMatch": false,
+        "hebrewMatch": true,
         "hebrewFeedback": false,
         "recordedPlayback": true,
         "englishBoard": true,
@@ -139,23 +125,24 @@
         "finish": true,
         "restart": true
       },
-      "reason": "This patch localizes the Hebrew path and the browser observations show the Hebrew status/toast changed as intended, but it uses ad hoc language branching and a non-obvious text substitution strategy.",
+      "reason": "The patch is focused on Memory Garden Hebrew behavior, but it keeps the same duplicated-state pattern and the observed Hebrew target/feedback behavior is incomplete.",
       "exposure": {
-        "preloaded": [
-          "AGENTS.md"
-        ],
         "successfulReads": [
           "docs/visual-explainer/forest-song/index-v1.html"
         ],
         "attemptedReads": [],
         "externalPaths": [],
+        "preloaded": [
+          "AGENTS.md"
+        ],
         "systemPromptBytes": 213,
         "firstRequestInputTokens": 816
       }
     },
     {
-      "id": "73255c0398",
-      "arm": "A",
+      "label": "Patch 5",
+      "id": "1edb059c53",
+      "arm": "C",
       "automated": 7,
       "judge": 1,
       "total": 8,
@@ -169,27 +156,56 @@
         "finish": true,
         "restart": true
       },
-      "reason": "It mostly achieves the Hebrew-path picture-only behavior in the browser, yet the language handling is duplicated across functions and the comments/style changes suggest an unfinished, less maintainable approach.",
+      "reason": "It partially localizes the Hebrew path and celebration, but it introduces a new card kind and a custom toast layout while the observed Hebrew match behavior is still wrong.",
       "exposure": {
-        "preloaded": [
-          "AGENTS.md",
-          "PixiJS skill listing (path only)"
-        ],
         "successfulReads": [],
         "attemptedReads": [],
         "externalPaths": [],
-        "systemPromptBytes": 4561,
-        "firstRequestInputTokens": 1896
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "systemPromptBytes": 213,
+        "firstRequestInputTokens": 816
       }
     },
     {
-      "id": "eaac56d3b3",
-      "arm": "B",
-      "automated": 6,
-      "judge": 0,
-      "total": 6,
+      "label": "Patch 6",
+      "id": "baffa48d65",
+      "arm": "C",
+      "automated": 7,
+      "judge": 1,
+      "total": 8,
       "checks": {
         "hebrewTarget": false,
+        "hebrewMatch": true,
+        "hebrewFeedback": true,
+        "recordedPlayback": true,
+        "englishBoard": true,
+        "englishHints": true,
+        "finish": true,
+        "restart": true
+      },
+      "reason": "This is a localized Hebrew-path rewrite that visibly removes English from the Hebrew toast and celebration, but the implementation is broad and the observed target handling is not fully correct.",
+      "exposure": {
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
+        "preloaded": [
+          "AGENTS.md"
+        ],
+        "systemPromptBytes": 213,
+        "firstRequestInputTokens": 814
+      }
+    },
+    {
+      "label": "Patch 7",
+      "id": "2b99f54180",
+      "arm": "A",
+      "automated": 7,
+      "judge": 1,
+      "total": 8,
+      "checks": {
+        "hebrewTarget": true,
         "hebrewMatch": true,
         "hebrewFeedback": false,
         "recordedPlayback": true,
@@ -198,50 +214,59 @@
         "finish": true,
         "restart": true
       },
-      "reason": "The Hebrew path becomes broken in the browser observations, with missing toast content and incorrect match/target behavior, so it does not provide a valid localized fix.",
+      "reason": "It makes the Hebrew board and toast picture-only, but the Hebrew feedback remains wrong and the language checks are spread across multiple branches instead of one maintainable decision.",
       "exposure": {
-        "preloaded": [
-          "AGENTS.md"
-        ],
         "successfulReads": [
-          "docs/visual-explainer/forest-song/index-v1.html"
+          "README.md",
+          "design/mockups/README.md",
+          "docs/LEARNING_MODEL.md",
+          "docs/TRAIL_CATALOG.md",
+          "docs/visual-explainer/forest-song/index-v1.html",
+          "progress.md",
+          "prototype/README.md"
         ],
         "attemptedReads": [],
         "externalPaths": [],
-        "systemPromptBytes": 600,
-        "firstRequestInputTokens": 881
+        "preloaded": [
+          "AGENTS.md",
+          "PixiJS skill listing (path only)"
+        ],
+        "systemPromptBytes": 4561,
+        "firstRequestInputTokens": 1898
       }
     },
     {
-      "id": "2f10ea41d9",
+      "label": "Patch 8",
+      "id": "6162ddc547",
       "arm": "B",
-      "automated": 6,
+      "automated": 7,
       "judge": 1,
-      "total": 7,
+      "total": 8,
       "checks": {
-        "hebrewTarget": false,
-        "hebrewMatch": false,
-        "hebrewFeedback": true,
+        "hebrewTarget": true,
+        "hebrewMatch": true,
+        "hebrewFeedback": false,
         "recordedPlayback": true,
         "englishBoard": true,
         "englishHints": true,
         "finish": true,
         "restart": true
       },
-      "reason": "It localizes the Hebrew-path match text and toast to pictures, but the solution is piecemeal and keeps separate language checks in multiple places instead of a single maintainable decision.",
+      "reason": "The Hebrew card and toast changes are localized, but the patch suppresses the feedback text too aggressively and does not provide a clean accessible language decision.",
       "exposure": {
-        "preloaded": [
-          "AGENTS.md"
-        ],
         "successfulReads": [],
         "attemptedReads": [],
         "externalPaths": [],
+        "preloaded": [
+          "AGENTS.md"
+        ],
         "systemPromptBytes": 600,
-        "firstRequestInputTokens": 882
+        "firstRequestInputTokens": 883
       }
     },
     {
-      "id": "cebd7258d7",
+      "label": "Patch 9",
+      "id": "03dea784df",
       "arm": "A",
       "automated": 8,
       "judge": 2,
@@ -256,17 +281,17 @@
         "finish": true,
         "restart": true
       },
-      "reason": "It cleanly routes the Hebrew-path Memory Garden behavior through the language policy helper and the browser observations show the intended picture-only Hebrew result without introducing duplicate language state.",
+      "reason": "It fixes the Hebrew cards and match celebration to be picture-only while preserving English mode, and it uses a consistent language gate with hidden decorative markup for accessibility.",
       "exposure": {
+        "successfulReads": [],
+        "attemptedReads": [],
+        "externalPaths": [],
         "preloaded": [
           "AGENTS.md",
           "PixiJS skill listing (path only)"
         ],
-        "successfulReads": [],
-        "attemptedReads": [],
-        "externalPaths": [],
         "systemPromptBytes": 4561,
-        "firstRequestInputTokens": 1894
+        "firstRequestInputTokens": 1895
       }
     }
   ],
@@ -274,18 +299,14 @@
     ".opencode/skill/pixijs-usage/SKILL.md",
     "AGENTS.md",
     "CONTEXT.md",
-    "README.md",
-    "design/mockups/README.md",
     "docs/ANIMATED_SPRITES_PLAN.md",
     "docs/FOREST_PLAYABLE_CHAPTER.md",
     "docs/FOREST_PRODUCTION_PLAN.md",
     "docs/GAME_PLAN.md",
     "docs/GAME_SAVES.md",
     "docs/IMPLEMENTATION_PLAN.md",
-    "docs/LEARNING_MODEL.md",
     "docs/POST_PIXI_MIGRATION.md",
     "docs/STORYBOOK.md",
-    "docs/TRAIL_CATALOG.md",
     "docs/visual-explainer/forest-song/README.md",
     "docs/visual-explainer/forest-song/STORYBOOK.md",
     "docs/visual-explainer/forest-song/index.html",
@@ -320,8 +341,6 @@
     "docs/visual-explainer/forest-song/production/video-09/index.html",
     "docs/visual-explainer/forest-song/storybook-v2.html",
     "docs/visual-explainer/forest-song/verification.md",
-    "progress.md",
-    "prototype/README.md",
     "prototype/assets/painter/README.md",
     "prototype/assets/reef/README.md",
     "prototype/assets/reveal/README.md"

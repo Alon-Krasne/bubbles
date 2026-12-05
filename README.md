@@ -22,4 +22,5 @@ Run `npm run check` for the local checks and production build. Run `npm run bund
 - [Forest storybook](docs/STORYBOOK.md)
 - [Forest media review](docs/FOREST_PRODUCTION_PLAN.md)
 - [Sprite prompts](design/sprite-prompts.json)
+- [Vocabulary sources](design/vocabulary-sources.json)
 - [Save database migrations](docs/GAME_SAVES.md)
