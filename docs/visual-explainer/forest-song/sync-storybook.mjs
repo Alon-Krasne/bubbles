@@ -1,9 +1,9 @@
-// Keep the scene content in the agent brief and visual book in sync with JSON.
+// Keep the rendered and exported scene content in sync with the scene data.
 // Usage: node docs/visual-explainer/forest-song/sync-storybook.mjs --write | --check
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -25,18 +25,6 @@ for (const [index, scene] of scenes.entries()) {
   for (const shot of scene.shots) assert.ok(shot.see && shot.hear);
 }
 
-const section = '## Nine production video scripts\n\n'
-  + 'Stable IDs below are independent of the selected character or language. Target edited runtime: 126 seconds in 21 shots. Six seconds per shot is an editorial target; select native model durations after the pilot. Opening draft exists; later production must follow the revised scripts.\n\n'
-  + scenes.map(scene => `### ${scene.videoId} — ${scene.title} / ${scene.he}\n\n`
-    + `**Trigger:** ${scene.when}. **Target:** ${scene.duration} seconds. **Feeling:** ${scene.tone}.\n\n`
-    + scene.shots.map((shot, index) => `**Shot ${index + 1} / ${shot.seconds}s**\n\n- See: ${shot.see}\n- Hear: ${shot.hear}`).join('\n\n')
-    + `\n\n**Learning connection:** ${scene.learn}\n\n**Lasting change:** ${scene.change}\n\n**Anticipation:** ${scene.hook}\n\n**Production constraint:** ${scene.budget}\n`).join('\n') + '\n';
-
-const brief = fs.readFileSync(briefPath, 'utf8');
-const start = brief.indexOf('## Nine production video scripts\n');
-const end = brief.indexOf('## Destination and progress behavior\n', start);
-assert.ok(start >= 0 && end > start, 'Missing brief section boundaries');
-const updatedBrief = brief.slice(0, start) + section + brief.slice(end);
 const htmlPath = path.join(directory, 'index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 const sceneStart = html.indexOf('const scenes=');
@@ -46,7 +34,6 @@ const updatedHtml = html.slice(0, sceneStart) + 'const scenes=' + JSON.stringify
 new vm.Script(updatedHtml.match(/<script>([\s\S]*?)<\/script>/)[1]);
 
 for (const [file, expected] of [
-  [briefPath, updatedBrief],
   [htmlPath, updatedHtml],
   [path.join(directory, 'storybook-v2.html'), updatedHtml],
   [path.join(directory, 'script.json'), JSON.stringify(scenes, null, 2) + '\n'],
@@ -54,7 +41,12 @@ for (const [file, expected] of [
   if (mode === '--write') fs.writeFileSync(file, expected);
   else assert.equal(fs.readFileSync(file, 'utf8'), expected, `Stale storybook artifact: ${file}`);
 }
-for (const [, target] of updatedBrief.matchAll(/\]\(([^)]+)\)/g)) {
+for (const [, target] of fs.readFileSync(briefPath, 'utf8').matchAll(/\]\(([^)]+)\)/g)) {
   assert.ok(fs.existsSync(path.resolve(path.dirname(briefPath), target)), `Broken local brief link: ${target}`);
+}
+for (const [, target] of updatedHtml.slice(0, sceneStart).matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/g)) {
+  const url = new URL(target, pathToFileURL(htmlPath));
+  if (url.protocol !== 'file:') continue;
+  assert.ok(fs.existsSync(fileURLToPath(url)), `Broken visual storybook link: ${target}`);
 }
 console.log(`${mode}: nine videos / 21 shots / 126 seconds; scene copies, local links and JavaScript syntax valid.`);
