@@ -55,9 +55,11 @@
     "pretest:painter-browser": "npm run build",
     "test:painter-browser": "node scripts/run-painter-acceptance.mjs",
     "test:project-contracts": "node --experimental-strip-types scripts/test-project-contracts.mjs",
-    "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:saves && npm run test:trail && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
+    "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:ablation-tools && npm run test:saves && npm run test:trail && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
     "test:storybook": "node docs/visual-explainer/forest-song/sync-storybook.mjs --check",
-    "test:memory-language": "node scripts/agent-text-audit/probe.mjs . --assert"
+    "pretest:memory-language": "npm run build",
+    "test:memory-language": "node scripts/agent-text-audit/probe.mjs . --assert",
+    "test:ablation-tools": "node --test scripts/agent-text-audit/exposure.test.mjs"
   },
   "keywords": [
     "game",

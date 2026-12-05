@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -43,5 +43,10 @@ for (const [file, expected] of [
 }
 for (const [, target] of fs.readFileSync(briefPath, 'utf8').matchAll(/\]\(([^)]+)\)/g)) {
   assert.ok(fs.existsSync(path.resolve(path.dirname(briefPath), target)), `Broken local brief link: ${target}`);
+}
+for (const [, target] of updatedHtml.slice(0, sceneStart).matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/g)) {
+  const url = new URL(target, pathToFileURL(htmlPath));
+  if (url.protocol !== 'file:') continue;
+  assert.ok(fs.existsSync(fileURLToPath(url)), `Broken visual storybook link: ${target}`);
 }
 console.log(`${mode}: nine videos / 21 shots / 126 seconds; scene copies, local links and JavaScript syntax valid.`);

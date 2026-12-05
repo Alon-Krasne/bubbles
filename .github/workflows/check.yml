@@ -24,5 +24,8 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-version.mjs "$PR_BASE"
-      - run: npm exec --yes --package=agent-browser@0.17.1 -- agent-browser install --with-deps
-      - run: npm exec --yes --package=agent-browser@0.17.1 -- npm run test:memory-language
+      - run: |
+          npm exec --yes --package=agent-browser@0.17.1 -- sh -ec '
+            playwright-core install --with-deps chromium
+            npm run test:memory-language
+          '
