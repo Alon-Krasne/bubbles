@@ -27,5 +27,5 @@ jobs:
       - run: |
           npm exec --yes --package=agent-browser@0.17.1 -- sh -ec '
             playwright-core install --with-deps chromium
-            npm run test:memory-language
+            npm run test:memory-hebrew-board
           '

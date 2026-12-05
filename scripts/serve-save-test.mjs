@@ -16,7 +16,7 @@ const root = resolve('dist');
 const mime = { '.mp4': 'video/mp4', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const server = createServer(async (incoming, outgoing) => {
   try {
-    const url = new URL(incoming.url, `http://127.0.0.1:${server.address().port}`);
+    const url = new URL(incoming.url, 'http://127.0.0.1:8788');
     let response;
     if (url.pathname.startsWith('/api/saves')) {
       const chunks = [];
@@ -35,8 +35,5 @@ const server = createServer(async (incoming, outgoing) => {
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   } catch { outgoing.writeHead(404); outgoing.end('Not found'); }
 });
-const port = Number(process.argv[2] ?? 8788);
-server.listen(port, '127.0.0.1', () => {
-  console.log(`Local D1 browser acceptance: http://127.0.0.1:${server.address().port}`);
-});
+server.listen(8788, '127.0.0.1', () => console.log('Local D1 browser acceptance: http://127.0.0.1:8788'));
 process.on('SIGINT', async () => { server.close(); await runtime.dispose(); process.exit(); });
