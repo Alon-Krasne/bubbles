@@ -16,7 +16,7 @@ const labels = readJson('labels.json');
 const corpus = readFileSync(join(project, 'docs/agent-text-audit/inventory.tsv'), 'utf8')
   .trimEnd().split('\n').slice(1).map(line => line.split('\t')[0]);
 
-verifyPrompt(readFileSync(join(records, 'judge.prompt.txt'), 'utf8'), judgeInstructions, join(records, '../cedar'));
+verifyPrompt(readFileSync(join(records, 'judge.prompt.txt'), 'utf8'), judgeInstructions, join(records, 'cedar'));
 assert.ok(!sessionEvents(join(records, 'judge.jsonl')).some(row => row.type === 'tool_execution_start'));
 assert.deepEqual(judge.map(row => row.id).sort(), Object.keys(labels).sort());
 

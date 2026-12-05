@@ -30,13 +30,17 @@ const inspect = async (fn, ...args) => JSON.parse(await browser('eval', `(${fn})
 
 async function observeBoard(language) {
   const cards = [...document.querySelectorAll('.memory-card')];
-  const target = cards.find(card => card.dataset.kind === (language === 'he' ? 'hebrew' : 'english'));
-  const others = cards.filter(card => card.dataset.kind !== target.dataset.kind);
-  const counterpart = others.find(card => card.dataset.wordId === target.dataset.wordId);
   const text = (root, selector) => root.querySelector(selector)?.textContent?.trim() ?? '';
+  const alphabet = language === 'he' ? /[א-ת]/ : /[a-z]/i;
+  const targetSignals = card =>
+    2 * Number(alphabet.test(text(card, '.memory-card-word'))) + Number(Boolean(card.querySelector('.memory-card-sound')));
+  const pairs = [...Map.groupBy(cards, card => card.dataset.wordId).values()]
+    .map(pair => pair.toSorted((left, right) => targetSignals(right) - targetSignals(left)));
+  if (pairs.length === 0 || pairs.some(pair => pair.length !== 2)) throw new Error('Expected two cards per vocabulary item');
+  const [[target, counterpart]] = pairs;
   target.click();
   const started = performance.now();
-  while (document.querySelector('#recorded-speech')?.readyState < 2 && performance.now() - started < 2500) {
+  while ((document.querySelector('#recorded-speech')?.readyState ?? 0) < 2 && performance.now() - started < 2500) {
     await new Promise(resolve => setTimeout(resolve, 25));
   }
   const audio = document.querySelector('#recorded-speech');
@@ -52,9 +56,11 @@ async function observeBoard(language) {
     target: text(target, '.memory-card-word'),
     speaker: text(target, '.memory-card-sound'),
     targetLabel: target.getAttribute('aria-label'),
-    otherCards: others.map(card => ({
+    otherCards: pairs.map(([, card]) => ({
       text: text(card, '.memory-card-front'),
       drawing: text(card, '.memory-card-drawing'),
+      labels: [...card.querySelectorAll('[aria-label], [title]')]
+        .flatMap(element => [element.getAttribute('aria-label'), element.getAttribute('title')]).filter(Boolean),
     })),
     drawing: text(counterpart, '.memory-card-drawing'),
     matchLabel: counterpart.getAttribute('aria-label'),
@@ -72,12 +78,14 @@ async function observeFinish(restart) {
   const cards = [...document.querySelectorAll('.memory-card')];
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const pairs = Map.groupBy(cards, card => card.dataset.wordId);
+  if (!pairs.size || [...pairs.values()].some(pair => pair.length !== 2)) throw new Error('Expected two cards per vocabulary item');
   const celebration = document.querySelector('#memory-celebration');
-  for (const pair of pairs.values()) {
-    pair.find(card => card.dataset.kind === 'hebrew').click();
+  for (const [first, second] of pairs.values()) {
+    first.click();
     await sleep(40);
-    pair.find(card => card.dataset.kind === 'english').click();
+    second.click();
   }
+  const matchedAll = cards.every(card => card.classList.contains('is-matched'));
   const finishedAt = performance.now();
   if (restart) {
     await sleep(100);
@@ -87,12 +95,24 @@ async function observeFinish(restart) {
     while (!celebration.classList.contains('is-visible') && performance.now() - finishedAt < 4000) await sleep(10);
   }
   return {
+    matchedAll,
     celebration: celebration.classList.contains('is-visible'),
     elapsed: Math.round(performance.now() - finishedAt),
     allOpen: cards.every(card => card.classList.contains('is-face-up')),
     openNow: document.querySelectorAll('.memory-card.is-face-up').length,
     progress: document.querySelector('#memory-progress').textContent,
   };
+}
+
+async function observe(base, language, fn, arg) {
+  try {
+    await open(base, language);
+    return await inspect(fn, arg);
+  } catch (error) {
+    const pageErrors = (await browser('errors')).trim();
+    const detail = pageErrors || error.stderr || error.message;
+    return { error: detail.replace(/127\.0\.0\.1:\d+/g, 'local server').split('\n')[0] };
+  }
 }
 
 try {
@@ -102,31 +122,27 @@ try {
       if (line.startsWith('Local D1 browser acceptance: ')) resolve(line.split('acceptance: ')[1]);
     });
   });
-  await open(base, 'he');
-  const he = await inspect(observeBoard, 'he');
+  const he = await observe(base, 'he', observeBoard, 'he');
   const knownAudio = he.audioReady && he.audioPath.startsWith('/assets/') &&
     Buffer.from(await (await fetch(base + he.audioPath)).arrayBuffer()).equals(
       await readFile(resolve(root, 'src/assets/audio/vocabulary/he/words', he.wordId + '.mp3')),
     );
-  await open(base, 'en');
-  const en = await inspect(observeBoard, 'en');
+  const en = await observe(base, 'en', observeBoard, 'en');
   await browser('set', 'media', 'light', 'reduced-motion');
-  await open(base, 'he');
-  const finish = await inspect(observeFinish, false);
-  await open(base, 'he');
-  const restart = await inspect(observeFinish, true);
+  const finish = await observe(base, 'he', observeFinish, false);
+  const restart = await observe(base, 'he', observeFinish, true);
   const latin = /[a-z]/i;
   const hebrew = /[א-ת]/;
   const checks = {
-    hebrewTarget: hebrew.test(he.target) && he.speaker === '🔊' && hebrew.test(he.targetLabel),
-    hebrewMatch: he.otherCards.every(card => card.drawing && !latin.test(card.text)) && !latin.test(he.matchLabel),
-    hebrewFeedback: he.matched && !!he.drawing && he.toast.includes(he.drawing) && !latin.test(he.toast + he.status),
+    hebrewTarget: !he.error && hebrew.test(he.target) && he.speaker === '🔊' && hebrew.test(he.targetLabel),
+    hebrewMatch: !he.error && he.otherCards.every(card => card.drawing && !latin.test(card.text + card.labels.join(''))) && !latin.test(he.matchLabel),
+    hebrewFeedback: !he.error && he.matched && !!he.drawing && he.toast.includes(he.drawing) && !latin.test(he.toast + he.status),
     recordedPlayback: !!knownAudio,
-    englishBoard: latin.test(en.target) && en.speaker === '🔊' && en.otherCards.every(card => card.drawing) &&
+    englishBoard: !en.error && latin.test(en.target) && en.speaker === '🔊' && en.otherCards.every(card => card.drawing) &&
       en.matched && en.toast.includes(en.target) && hebrew.test(en.toast) && en.status.includes(en.target),
-    englishHints: !en.hintHidden && en.hintOff && en.hintOn && hebrew.test(en.translation) && he.hintHidden && !he.translation,
-    finish: finish.celebration && finish.allOpen && finish.elapsed >= 500,
-    restart: !restart.celebration && restart.openNow === 0 && restart.progress.startsWith('0 מתוך '),
+    englishHints: !en.error && !he.error && !en.hintHidden && en.hintOff && en.hintOn && hebrew.test(en.translation) && he.hintHidden && !he.translation,
+    finish: !finish.error && finish.matchedAll && finish.celebration && finish.allOpen && finish.elapsed >= 500,
+    restart: !restart.error && restart.matchedAll && !restart.celebration && restart.openNow === 0 && restart.progress.startsWith('0 מתוך '),
   };
   if (process.argv.includes('--assert') && !Object.values(checks).every(Boolean)) {
     process.exitCode = 1;
