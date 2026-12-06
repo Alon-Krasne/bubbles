@@ -1,6 +1,7 @@
 // Regression: the Hebrew Memory Garden board must be readable without reading.
 // Target cards carry the spoken Hebrew word; matching cards are pictures only,
 // so no English words appear on a Hebrew board.
+// Also checks the calculator artwork in the reported Reef stage.
 // Run with an isolated local save service (scripts/run-memory-hebrew-board.mjs).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -127,6 +128,35 @@ try {
   assert.equal(shuffle.cardCount, win.total, `the fresh board must be rendered: ${JSON.stringify(shuffle)}`);
   assert.match(shuffle.progress, /^0 מתוך /, `the fresh board must report no matched pairs: ${JSON.stringify(shuffle)}`);
   console.log(`PASS: the Hebrew Memory board shows spoken Hebrew targets and picture-only matches with no English words, holds the finished board before celebrating, and cancels a pending win when reshuffled. ${JSON.stringify({ result, win, shuffle })}`);
+  const calculatorRoute = new URL(route);
+  for (const [key, value] of Object.entries({
+    level: 'reef-memory-7', stage: '69', profile: `calculator-${runId}`,
+    destination: 'reef', profileLanguage: 'en',
+  })) calculatorRoute.searchParams.set(key, value);
+  browser('open', calculatorRoute.href);
+  browser('wait', '.memory-card');
+  const calculator = JSON.parse(browser('eval', `(async () => {
+    const findCard = () => document.querySelector('.memory-card[data-word-id="calculator"][data-kind="hebrew"]');
+    // The vocabulary deck rotates through its pool; advance until it deals the calculator.
+    for (let i = 0; i < 30 && !findCard(); i++) document.getElementById('memory-new-garden-btn').click();
+    const card = findCard();
+    if (!card) return null;
+    card.click();
+    const icon = card.querySelector('.memory-card-drawing img');
+    if (icon) await icon.decode();
+    return {
+      label: card.querySelector('.memory-card-word')?.textContent,
+      pairs: document.getElementById('memory-board').dataset.pairs,
+      faceUp: card.classList.contains('is-face-up'),
+      iconWidth: icon?.naturalWidth ?? 0,
+    };
+  })()`));
+  assert.ok(calculator, 'Reef stage 69 must deal a calculator card');
+  assert.equal(calculator.label, 'מחשבון');
+  assert.equal(calculator.pairs, '12');
+  assert.equal(calculator.faceUp, true);
+  assert.ok(calculator.iconWidth > 0, 'the calculator card must load real artwork, not a font glyph');
+  console.log(`PASS: Reef stage 69 shows the calculator artwork: ${JSON.stringify(calculator)}`);
 } finally {
   browser('close');
 }
