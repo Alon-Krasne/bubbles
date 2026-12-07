@@ -25,6 +25,7 @@ try {
   assert.equal(evaluate("document.querySelector('#world').inert"), true);
   browser('press', 'Escape');
   visible('#profile-gate');
+  assert.equal(evaluate('document.activeElement.dataset.profile'), id, 'Cancel returns keyboard focus to the same child');
   browser('click', profile);
   browser('click', '[data-character="nevet"]');
   visible('#forest-milestone-dialog');
@@ -40,6 +41,26 @@ try {
     assert.equal(evaluate('document.querySelector(' + JSON.stringify(settings + ' ' + selector) + ') !== null'), true, selector);
   }
   assert.deepEqual(evaluate("Array.from(document.querySelector('#track-world-select').options, option => option.value)"), ['forest', 'reef']);
+  const forestEn = 'forest-route-' + id + '-en';
+  const forestHe = 'forest-route-' + id + '-he';
+  const readRoute = key => evaluate('JSON.parse(bubblesSaveClient.getItem(' + JSON.stringify(key) + '))');
+  const englishBefore = readRoute(forestEn);
+  const hebrewBefore = { ...englishBefore, character: 'zohar' };
+  evaluate('bubblesSaveClient.setItem(' + JSON.stringify(forestHe) + ',' + JSON.stringify(JSON.stringify(hebrewBefore)) + '); true;');
+  browser('click', 'label:has(input[name="forestCompanion"][value="adva"])');
+  browser('select', '#track-stage-select', '3');
+  browser('click', '#track-reset-button');
+  visible('#track-reset-confirm');
+  browser('click', 'label:has(input[name="learningLanguage"][value="he"])');
+  assert.equal(evaluate('document.querySelector("#track-reset-section").disabled'), true);
+  assert.equal(evaluate('document.querySelector("#track-reset-confirm").hidden'), true);
+  assert.match(evaluate('document.querySelector("#track-reset-status").textContent'), /שמרו/);
+  assert.equal(evaluate('document.querySelector("[name=forestCompanion]:checked").value'), 'zohar');
+  assert.deepEqual(readRoute(forestEn), englishBefore);
+  assert.deepEqual(readRoute(forestHe), hebrewBefore);
+  browser('click', 'label:has(input[name="learningLanguage"][value="en"])');
+  assert.equal(evaluate('document.querySelector("#track-reset-section").disabled'), false);
+  assert.equal(evaluate('document.querySelector("[name=forestCompanion]:checked").value'), 'adva');
   browser('click', '[data-time-toggle=day]');
   browser('click', 'label:has(input[name="forestCompanion"][value="adva"])');
   browser('click', '.save-profile-button');

@@ -103,6 +103,7 @@ const profileEditor = document.getElementById('profile-editor');
 const profileForm = document.getElementById('profile-form');
 const editorTitle = document.getElementById('editor-title');
 const settingsCompanion = document.getElementById('settings-companion');
+const settingsCompanionDrafts = new Map();
 const editorClose = document.getElementById('editor-close');
 const profileNameInput = document.getElementById('profile-name-input');
 const deleteProfileButton = document.getElementById('delete-profile-button');
@@ -678,7 +679,7 @@ function openForestCharacterPicker() {
 function closeForestCharacterPicker() {
   forestCharacterPicker.hidden = true;
   openGate();
-  gateProfileList.querySelector('.gate-profile-choice')?.focus();
+  gateProfileList.querySelector(`.gate-profile-choice[data-profile="${CSS.escape(activeProfileId)}"]`)?.focus();
 }
 
 function chooseForestCompanion(characterId) {
@@ -953,7 +954,9 @@ function openProfileEditor(profileId) {
   profileForm.elements.character.value = character;
   const learningLanguage = isCreating ? 'en' : getProfile(profileId).learningLanguage;
   profileForm.elements.learningLanguage.value = learningLanguage;
+  settingsCompanionDrafts.clear();
   updateSettingsCompanion();
+  trackResetSection.disabled = false;
   deleteProfileButton.hidden = isCreating || profiles.length === 1;
   deleteConfirm.hidden = true;
   profileForm.classList.remove('is-confirming-track-reset');
@@ -983,7 +986,7 @@ function updateSettingsCompanion() {
   const language = profileForm.elements.learningLanguage.value;
   const saved = editingProfileId === null ? null
     : saveStorage.getItem(getRouteKey(editingProfileId, 'forest', language));
-  const companion = saved ? JSON.parse(saved).character : null;
+  const companion = settingsCompanionDrafts.get(language) ?? (saved ? JSON.parse(saved).character : null);
   settingsCompanion.hidden = !companion;
   for (const input of settingsCompanion.querySelectorAll('input')) {
     input.disabled = !companion;
@@ -1076,6 +1079,7 @@ function updateTrackResetCopy() {
 }
 
 function requestTrackReset() {
+  if (hasUnsavedLearningLanguage()) return;
   updateTrackResetCopy();
   deleteConfirm.hidden = true;
   trackResetConfirm.hidden = false;
@@ -1099,6 +1103,7 @@ function prepareForestForReef(profile) {
 }
 
 function resetEditedProfileTrack() {
+  if (hasUnsavedLearningLanguage()) return;
   const { profile, world, stageId, reset, progress, changesProgress, needsHandoff } = getTrackResetSelection();
   if (changesProgress) clearProfileRounds(profile.id, world, profile.learningLanguage);
   if (world === 'reef') {
@@ -1530,8 +1535,25 @@ editProfileButton.addEventListener('click', () => openProfileEditor(activeProfil
 chooseProfileButton.addEventListener('click', openGate);
 addProfileButton.addEventListener('click', () => openProfileEditor(null));
 profileForm.addEventListener('submit', saveProfileFromEditor);
+function hasUnsavedLearningLanguage() {
+  return editingProfileId !== null
+    && profileForm.elements.learningLanguage.value !== getProfile(editingProfileId).learningLanguage;
+}
+
+settingsCompanion.addEventListener('change', (event) => {
+  if (event.target.name === 'forestCompanion') {
+    settingsCompanionDrafts.set(profileForm.elements.learningLanguage.value, event.target.value);
+  }
+});
 profileForm.querySelectorAll('[name="learningLanguage"]').forEach(input => {
-  input.addEventListener('change', updateSettingsCompanion);
+  input.addEventListener('change', () => {
+    updateSettingsCompanion();
+    syncTrackResetControls();
+    trackResetSection.disabled = hasUnsavedLearningLanguage();
+    if (trackResetSection.disabled) {
+      trackResetStatus.textContent = 'כדי לעדכן שלב בשפה החדשה, שמרו תחילה את ההגדרות ופתחו אותן שוב.';
+    }
+  });
 });
 editorClose.addEventListener('click', () => closeProfileEditor());
 deleteProfileButton.addEventListener('click', deleteEditedProfile);

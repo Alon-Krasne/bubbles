@@ -9,7 +9,9 @@ try {
   browser('open', `${base}/prototype/world-map.html`);
   browser('wait', '.gate-profile-choice');
   for (const mode of ['day', 'night']) {
-    browser('click', `.profile-gate [data-time-toggle=${mode}]`);
+    browser('click', '.gate-profile-edit >> nth=0');
+    browser('click', `#profile-editor [data-time-toggle=${mode}]`);
+    browser('click', '#editor-close');
     const contrast = evaluate(`(() => {
       const style = getComputedStyle(document.querySelector('#add-profile-button'));
       const rgb = value => value.match(/[\\d.]+/g).map(Number);
