@@ -25,39 +25,9 @@ try {
   browser('open', 'http://127.0.0.1:8788/prototype/world-map.html');
   browser('wait', '.gate-profile-choice');
   browser('click', '.gate-profile-choice[data-profile="lotem"]');
-  browser('wait', '#destination-gate:not([hidden])');
-
-  // 1. Verify Destination Gate is displayed
-  const gateVisible = browser('eval', '(!document.getElementById("destination-gate").hidden)');
-  console.log('Destination Gate visible:', gateVisible.trim());
-  if (!gateVisible.includes('true')) throw new Error('Destination gate should be visible after choosing child');
-
-  const title = browser('eval', 'document.querySelector(".destination-heading h1").textContent');
-  console.log('Gate title:', title.trim());
-  if (!title.includes('איפה נטייל היום?')) throw new Error('Unexpected gate title');
-
-  // 2. Verify both destination cards exist
-  const wonderTitle = browser('eval', 'document.querySelector("#destination-card-wonder h2").textContent');
-  const forestTitle = browser('eval', 'document.querySelector("#destination-card-forest h2").textContent');
-  console.log('Cards:', wonderTitle.trim(), 'and', forestTitle.trim());
-  if (!wonderTitle.includes('עולם הפלאים') || !forestTitle.includes('היער הלוחש')) {
-    throw new Error('Cards title mismatch');
+  if (browser('get', 'count', '#destination-gate, #destinations-nav-button').trim() !== '0') {
+    throw new Error('World selection must not appear after choosing the child');
   }
-
-  // 3. Click Wonder World -> enters Wonder World map
-  browser('click', '#destination-card-wonder');
-  browser('wait', '.world-stage');
-  const worldTitle = browser('eval', 'document.querySelector(".world-title strong").textContent');
-  console.log('World Title after Wonder click:', worldTitle.trim());
-  if (!worldTitle.includes('עולם הפלאים')) throw new Error('Expected עולם הפלאים');
-
-  // 4. Return to destination selector
-  browser('click', '#destinations-nav-button');
-  browser('wait', '#destination-gate:not([hidden])');
-  console.log('Returned to destination selector successfully.');
-
-  // 5. Click Forest World -> opens companion picker because no companion chosen yet
-  browser('click', '#destination-card-forest');
   browser('wait', '#forest-character-picker:not([hidden])');
   const pickerTitle = browser('eval', 'document.querySelector("#forest-picker-title").textContent');
   console.log('Companion picker title:', pickerTitle.trim());
@@ -92,16 +62,7 @@ try {
   const dialogClosed = browser('eval', 'document.getElementById("forest-milestone-dialog").hidden');
   if (!dialogClosed.includes('true')) throw new Error('Expected milestone theater to close');
 
-  // 7. Verify returning to destination selector shows updated stage/stats
-  browser('click', '#destinations-nav-button');
-  browser('wait', '#destination-gate:not([hidden])');
-  const forestStageText = browser('eval', 'document.getElementById("forest-stage-label").textContent');
-  console.log('Forest stage label on card:', forestStageText.trim());
-  if (!forestStageText.includes('שלב 1')) throw new Error('Expected שלב 1');
-
-  // Take screenshot of Destination Gate
-  browser('screenshot', '/private/tmp/destination-gate.png');
-  console.log('PASS: All destination entrance and navigation browser checks passed.');
+  console.log('PASS: Direct Forest entry, story poster fallback, and continuing the journey.');
 } finally {
   lines.close();
   if (server.exitCode === null && server.signalCode === null) {

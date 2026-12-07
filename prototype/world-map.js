@@ -1,5 +1,4 @@
 import { openGallery } from './gallery.js';
-import { bindWorldSettings } from './world-settings.js';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -22,8 +21,6 @@ import {
   FOREST_MILESTONES,
   getRouteKey,
   createForestProgress,
-  getActiveDestination,
-  setActiveDestination,
   getForestVideoMedia,
   markVideoSeen,
   unlockForestMilestone,
@@ -31,7 +28,7 @@ import {
 
 let stages = TRAIL_STAGES;
 let screenStages = stages;
-let mapWorld = 'wonder';
+let mapWorld = 'forest';
 let reefProgress = null;
 const FIRST_REGION_LENGTH = TRAIL_STAGES.length;
 const FOREST_FINALE = FOREST_MILESTONES.at(-1);
@@ -105,6 +102,7 @@ const addProfileButton = document.getElementById('add-profile-button');
 const profileEditor = document.getElementById('profile-editor');
 const profileForm = document.getElementById('profile-form');
 const editorTitle = document.getElementById('editor-title');
+const settingsCompanion = document.getElementById('settings-companion');
 const editorClose = document.getElementById('editor-close');
 const profileNameInput = document.getElementById('profile-name-input');
 const deleteProfileButton = document.getElementById('delete-profile-button');
@@ -123,22 +121,10 @@ const cancelTrackResetButton = document.getElementById('cancel-track-reset-butto
 const confirmTrackResetButton = document.getElementById('confirm-track-reset-button');
 const trackResetStatus = document.getElementById('track-reset-status');
 
-const destinationsNavButton = document.getElementById('destinations-nav-button');
-const destinationGate = document.getElementById('destination-gate');
-const destinationProfilePill = document.getElementById('destination-profile-pill');
-const destinationAvatar = document.getElementById('destination-avatar');
-const destinationPlayerName = document.getElementById('destination-player-name');
-const destinationCardWonder = document.getElementById('destination-card-wonder');
-const destinationCardForest = document.getElementById('destination-card-forest');
-const wonderStarsCount = document.getElementById('wonder-stars-count');
-const wonderStageLabel = document.getElementById('wonder-stage-label');
-const forestStarsCount = document.getElementById('forest-stars-count');
-const forestStageLabel = document.getElementById('forest-stage-label');
 const forestCharacterPicker = document.getElementById('forest-character-picker');
 const forestPickerClose = document.getElementById('forest-picker-close');
 const forestPickerBackdrop = document.getElementById('forest-picker-backdrop');
 const forestFriendCards = [...document.querySelectorAll('.forest-friend-card')];
-const forestFriendButton = document.getElementById('forest-friend-button');
 const forestMilestoneDialog = document.getElementById('forest-milestone-dialog');
 const forestMilestoneTitle = document.getElementById('forest-milestone-title');
 const forestMilestoneDesc = document.getElementById('forest-milestone-desc');
@@ -152,9 +138,8 @@ const forestStorySelect = document.getElementById('forest-story-select');
 const forestStoriesButton = document.getElementById('forest-stories-button');
 const forestCaptionTracks = Object.fromEntries(['he','en'].map(lang => [lang, forestMilestoneVideo.addTextTrack('subtitles', lang === 'he' ? 'עברית' : 'English', lang)]));
 
-let activeDestination = getActiveDestination();
+const activeDestination = 'forest';
 let visitingCompletedForest = false;
-let destinationGateWasOpen = false;
 let activeMilestoneVideoId = null;
 let isPendingMilestonePresentation = false;
 // The video that opened the dialog as a fresh unlock; switching stories and back keeps it pending.
@@ -611,7 +596,6 @@ function updateWorldDestinationChrome() {
   const profile = getProfile();
   world.dataset.destination = activeDestination;
   forestStoriesButton.hidden = activeDestination !== 'forest';
-  forestFriendButton.hidden = activeDestination !== 'forest';
   const titleEl = document.querySelector('.world-title strong');
   const journeyEl = document.getElementById('journey-label');
   if (titleEl) {
@@ -657,58 +641,19 @@ function updateTravellerAsset(pose = 'idle') {
   }
 }
 
-function openDestinationGate() {
-  closeProfileMenu();
-  stagePanel.classList.remove('is-open');
-  destinationGate.hidden = false;
-  world.inert = true;
-  world.setAttribute('aria-hidden', 'true');
-  profileGate.hidden = true;
-
-  const profile = getProfile(activeProfileId);
-  destinationPlayerName.textContent = profile.name;
-  destinationAvatar.src = getCharacterAsset(profile.character, 'idle');
-
-  // Update Wonder stats
-  const wonderProg = getRouteProgress(profile.id, 'wonder');
-  const wonderStars = Object.values(wonderProg.progress).reduce((total, stars) => total + stars, 0);
-  wonderStarsCount.textContent = String(wonderStars);
-  wonderStageLabel.textContent = `שלב ${wonderProg.currentStage}`;
-
-  // Update Forest stats
-  const forestProg = getRouteProgress(profile.id, 'forest');
-  const reef = readReefRoute(profile, saveStorage);
-  const reachedReef = hasFinishedWorldHandoff(forestProg, reef);
-  forestStarsCount.textContent = String(getEarnedStarTotal(forestProg) + (reachedReef ? getEarnedStarTotal(reef) : 0));
-  const forestStage = reachedReef ? FIRST_REGION_LENGTH + reef.currentStage : forestProg.currentStage;
-  forestStageLabel.textContent = forestProg.character || forestStage > 1 ? `שלב ${forestStage}` : 'מסע חדש';
-}
-
-function closeDestinationGate() {
-  destinationGate.hidden = true;
+function enterJourney(requestedWorld = null) {
+  const profile = getProfile();
+  visitingCompletedForest = requestedWorld === 'forest'
+    && hasFinishedWorldHandoff(forestProgress[profile.id], readReefRoute(profile, saveStorage));
+  if (!forestProgress[profile.id].character) {
+    openForestCharacterPicker();
+    return;
+  }
   world.inert = false;
   world.removeAttribute('aria-hidden');
-  destinationsNavButton.focus();
-}
-
-function chooseDestination(destId, requestedWorld = null) {
-  visitingCompletedForest = false;
-  if (destId === 'forest') {
-    const profile = getProfile(activeProfileId);
-    visitingCompletedForest = requestedWorld === 'forest'
-      && hasFinishedWorldHandoff(forestProgress[profile.id], readReefRoute(profile, saveStorage));
-    if (!forestProgress[profile.id].character) {
-      openDestinationGate();
-      openForestCharacterPicker();
-      return;
-    }
-  }
-
-  activeDestination = destId;
-  setActiveDestination(destId);
-  closeDestinationGate();
   renderJourneyFrontier();
-  if (destId === 'forest') showPendingJourneyStory();
+  profileButton.focus({ preventScroll: true });
+  showPendingJourneyStory();
 }
 
 function renderJourneyFrontier() {
@@ -723,52 +668,24 @@ function renderJourneyFrontier() {
   renderChapterLabels();
 }
 
-// 'onboarding' opens over the destination gate before the forest starts;
-// 'switch' opens over the forest map to change the companion mid-journey.
-let forestPickerMode = 'onboarding';
-
-function openForestCharacterPicker(mode = 'onboarding') {
-  forestPickerMode = mode;
-  const currentFriend = mode === 'switch' ? forestProgress[activeProfileId].character : null;
-  forestFriendCards.forEach((card) => {
-    card.setAttribute('aria-pressed', String(card.dataset.character === currentFriend));
-  });
+function openForestCharacterPicker() {
   forestCharacterPicker.hidden = false;
-  if (mode === 'switch') {
-    world.inert = true;
-    world.setAttribute('aria-hidden', 'true');
-    forestFriendCards.find((card) => card.dataset.character === currentFriend).focus();
-  } else {
-    destinationGate.inert = true;
-    forestFriendCards[0].focus();
-  }
+  world.inert = true;
+  world.setAttribute('aria-hidden', 'true');
+  forestFriendCards[0].focus();
 }
 
 function closeForestCharacterPicker() {
   forestCharacterPicker.hidden = true;
-  if (forestPickerMode === 'switch') {
-    world.inert = false;
-    world.removeAttribute('aria-hidden');
-    profileButton.focus();
-  } else {
-    destinationGate.inert = false;
-    destinationCardForest.focus();
-  }
+  openGate();
+  gateProfileList.querySelector('.gate-profile-choice')?.focus();
 }
 
 function chooseForestCompanion(characterId) {
-  const mode = forestPickerMode;
   forestProgress[activeProfileId].character = characterId;
   saveForestProgress();
-  closeForestCharacterPicker();
-  if (mode === 'switch') {
-    // Only the companion changes; stars, stage and story progress stay as they are.
-    updateWorldDestinationChrome();
-    updateTravellerAsset('idle');
-  } else {
-    if (visitingCompletedForest) chooseDestination('forest', 'forest');
-    else chooseDestination('forest');
-  }
+  forestCharacterPicker.hidden = true;
+  enterJourney();
 }
 
 function showForestMilestone(milestone, isPending = false) {
@@ -976,9 +893,9 @@ function renderGateProfiles() {
     const editButton = document.createElement('button');
     editButton.type = 'button';
     editButton.className = 'gate-profile-edit';
-    editButton.title = `עריכת הפרופיל של ${profile.name}`;
-    editButton.setAttribute('aria-label', `עריכת הפרופיל של ${profile.name}`);
-    editButton.textContent = '✎';
+    editButton.title = `הגדרות של ${profile.name}`;
+    editButton.setAttribute('aria-label', `הגדרות של ${profile.name}`);
+    editButton.textContent = '⚙';
     editButton.addEventListener('click', () => openProfileEditor(profile.id));
     card.append(chooseButton, editButton);
     gateProfileList.append(card);
@@ -988,7 +905,6 @@ function renderGateProfiles() {
 function openGate() {
   closeProfileMenu();
   profileGate.hidden = false;
-  destinationGate.hidden = true;
   world.inert = true;
   world.setAttribute('aria-hidden', 'true');
   renderGateProfiles();
@@ -996,7 +912,7 @@ function openGate() {
 
 function getEditorEntryWorld(profileId) {
   const selection = editorEntryWorlds.get(profileId);
-  if (!selection || (selection.world !== 'wonder' && selection.language !== getProfile(profileId).learningLanguage)) return null;
+  if (!selection || selection.language !== getProfile(profileId).learningLanguage) return null;
   return selection.world;
 }
 
@@ -1005,17 +921,7 @@ function enterTrail(profileId) {
   profileGate.hidden = true;
   const requestedWorld = getEditorEntryWorld(profileId);
   editorEntryWorlds.delete(profileId);
-  if (requestedWorld) {
-    destinationGateWasOpen = false;
-    chooseDestination(requestedWorld === 'reef' ? 'forest' : requestedWorld, requestedWorld);
-    return;
-  }
-  if (destinationGateWasOpen) {
-    destinationGateWasOpen = false;
-    openDestinationGate();
-    return;
-  }
-  chooseDestination(activeDestination, mapWorld);
+  enterJourney(requestedWorld);
 }
 
 function toggleProfileMenu() {
@@ -1040,13 +946,14 @@ function openProfileEditor(profileId) {
     profileGate.setAttribute('aria-hidden', 'true');
   }
   const isCreating = profileId === null;
-  editorTitle.textContent = isCreating ? 'פרופיל חדש' : 'עריכת פרופיל';
+  editorTitle.textContent = isCreating ? 'פרופיל חדש' : 'הגדרות';
   profileNameInput.value = isCreating ? '' : getProfile(profileId).name;
 
   const character = isCreating ? 'puppy' : getProfile(profileId).character;
   profileForm.elements.character.value = character;
   const learningLanguage = isCreating ? 'en' : getProfile(profileId).learningLanguage;
   profileForm.elements.learningLanguage.value = learningLanguage;
+  updateSettingsCompanion();
   deleteProfileButton.hidden = isCreating || profiles.length === 1;
   deleteConfirm.hidden = true;
   profileForm.classList.remove('is-confirming-track-reset');
@@ -1072,6 +979,18 @@ function openProfileEditor(profileId) {
   profileNameInput.focus();
 }
 
+function updateSettingsCompanion() {
+  const language = profileForm.elements.learningLanguage.value;
+  const saved = editingProfileId === null ? null
+    : saveStorage.getItem(getRouteKey(editingProfileId, 'forest', language));
+  const companion = saved ? JSON.parse(saved).character : null;
+  settingsCompanion.hidden = !companion;
+  for (const input of settingsCompanion.querySelectorAll('input')) {
+    input.disabled = !companion;
+    input.checked = input.value === companion;
+  }
+}
+
 function closeProfileEditor(resumeJourney = true) {
   deleteConfirm.hidden = true;
   trackResetConfirm.hidden = true;
@@ -1084,7 +1003,7 @@ function closeProfileEditor(resumeJourney = true) {
     profileGate.removeAttribute('aria-hidden');
     addProfileButton.focus();
   } else if (resumeJourney) {
-    chooseDestination(editorJourneyWorld === 'reef' ? 'forest' : editorJourneyWorld, editorJourneyWorld);
+    enterJourney(editorJourneyWorld);
   }
 }
 
@@ -1282,6 +1201,7 @@ function saveProfileFromEditor(event) {
   const formData = new FormData(profileForm);
   const character = formData.get('character');
   const learningLanguage = formData.get('learningLanguage');
+  const companion = formData.get('forestCompanion');
   if (typeof character !== 'string'
     || !Object.prototype.hasOwnProperty.call(characterOptions, character)
     || typeof learningLanguage !== 'string'
@@ -1306,22 +1226,22 @@ function saveProfileFromEditor(event) {
     localStorage.setItem(WORLD_ACTIVE_PROFILE_STORAGE_KEY, activeProfileId);
   } else {
     const profile = getProfile(editingProfileId);
-    if (profile.learningLanguage !== learningLanguage) clearProfileRounds(profile.id, 'wonder');
+    if (profile.learningLanguage !== learningLanguage) editorJourneyWorld = null;
     profile.name = name;
     profile.character = character;
     profile.learningLanguage = learningLanguage;
     forestProgress = loadForestProgress();
+    if (companion && Object.hasOwn(FOREST_CHARACTERS, companion)) {
+      forestProgress[profile.id].character = companion;
+      saveForestProgress();
+    }
     saveProfiles();
     setProfile(profile.id);
   }
 
-  const returnToGate = editorReturnsToGate;
   closeProfileEditor();
   renderGateProfiles();
   renderProfileMenu();
-  if (!returnToGate) {
-    setProfile(activeProfileId);
-  }
 }
 
 function deleteEditedProfile() {
@@ -1610,6 +1530,9 @@ editProfileButton.addEventListener('click', () => openProfileEditor(activeProfil
 chooseProfileButton.addEventListener('click', openGate);
 addProfileButton.addEventListener('click', () => openProfileEditor(null));
 profileForm.addEventListener('submit', saveProfileFromEditor);
+profileForm.querySelectorAll('[name="learningLanguage"]').forEach(input => {
+  input.addEventListener('change', updateSettingsCompanion);
+});
 editorClose.addEventListener('click', () => closeProfileEditor());
 deleteProfileButton.addEventListener('click', deleteEditedProfile);
 cancelDeleteButton.addEventListener('click', () => {
@@ -1624,7 +1547,7 @@ function syncTrackResetControls() {
   profileForm.classList.remove('is-confirming-track-reset');
   trackResetStatus.textContent = '';
 }
-trackWorldSelect.replaceChildren(...Object.entries(MAP_WORLD_TITLES).map(([world, title]) => new Option(title, world)));
+trackWorldSelect.replaceChildren(...['forest', 'reef'].map(world => new Option(MAP_WORLD_TITLES[world], world)));
 trackWorldSelect.addEventListener('change', renderTrackResetOptions);
 trackStageSelect.addEventListener('change', syncTrackResetControls);
 trackResetButton.addEventListener('click', requestTrackReset);
@@ -1642,23 +1565,11 @@ activityFrame.addEventListener('load', revealLoadedActivity);
 worldCompleteButton.addEventListener('click', closeWorldComplete);
 
 
-destinationsNavButton.addEventListener('click', openDestinationGate);
-destinationProfilePill.addEventListener('click', () => {
-  destinationGateWasOpen = true;
-  openGate();
-});
-destinationCardWonder.addEventListener('click', () => chooseDestination('wonder'));
-destinationCardForest.addEventListener('click', () => chooseDestination('forest'));
-
 forestFriendCards.forEach((btn) => {
   btn.addEventListener('click', () => chooseForestCompanion(btn.dataset.character));
 });
-forestFriendButton.addEventListener('click', () => {
-  closeProfileMenu();
-  openForestCharacterPicker('switch');
-});
-forestPickerClose.addEventListener('click', closeForestCharacterPicker);
-forestPickerBackdrop.addEventListener('click', closeForestCharacterPicker);
+forestPickerClose.addEventListener('click', () => closeForestCharacterPicker());
+forestPickerBackdrop.addEventListener('click', () => closeForestCharacterPicker());
 
 forestMilestonePlayBtn.addEventListener('click', () => {
   closeForestMilestone();
@@ -1717,10 +1628,6 @@ document.addEventListener('keydown', (event) => {
       closeForestCharacterPicker();
       return;
     }
-    if (!destinationGate.hidden) {
-      chooseDestination(activeDestination, mapWorld);
-      return;
-    }
     if (worldCompleteOverlay.classList.contains('is-visible')) {
       closeWorldComplete();
       return;
@@ -1749,21 +1656,6 @@ window.addEventListener('resize', () => {
   });
 });
 setProfile(activeProfileId);
-destinationGateWasOpen = true;
 openGate();
 
-bindWorldSettings({
-  canEnterReef: () => {
-    const profile = getProfile();
-    return hasFinishedWorldHandoff(forestProgress[profile.id], readReefRoute(profile, saveStorage));
-  },
-  enterWorld: world => {
-    closeProfileMenu();
-    chooseDestination(world === 'reef' ? 'forest' : world, world);
-  },
-  getLearningLanguage: () => getProfile().learningLanguage,
-});
-
-for (const id of ['gallery-button', 'destination-gallery-button']) {
-  document.getElementById(id).addEventListener('click', () => openGallery(getProfile(), saveStorage));
-}
+document.getElementById('gallery-button').addEventListener('click', () => openGallery(getProfile(), saveStorage));

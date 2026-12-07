@@ -2976,15 +2976,8 @@ body[data-loading] #profile-gate {
 }
 .time-of-day-control button[aria-pressed="true"] { background: var(--time-selected); color: var(--time-selected-ink); }
 .time-of-day-control button:focus-visible { outline: 3px solid var(--time-focus); outline-offset: 2px; }
-.gate-content > .time-of-day-control { justify-self: center; }
-.world-chrome .time-of-day-control {
-  border: 1px solid #cfdfd05c;
-  border-radius: 15px;
-  background: #16313fed;
-  box-shadow: 0 3px 10px #081b3020;
-}
-.world-chrome .time-of-day-control button { color: #fff3d3; }
-.world-chrome .time-of-day-control button[aria-pressed="true"] { background: #ffe19a; color: #49371c; }
+.settings-appearance { text-align: center; }
+.settings-companion .language-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 :root[data-time-of-day="night"] .world-chrome .world-title,
 :root[data-time-of-day="night"] .world-chrome .star-total {
   border: 0;

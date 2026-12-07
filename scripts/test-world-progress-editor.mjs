@@ -32,7 +32,7 @@ try {
   const wonderKey = `route-${id}`;
   const wonder = readSave(wonderKey);
   browser('click', gateEdit);
-  assert.equal(browser('get', 'count', '#track-world-select option').trim(), '3', 'The profile editor offers all three worlds');
+  assert.equal(browser('get', 'count', '#track-world-select option').trim(), '2', 'Settings offer the two parts of the current journey');
   select('reef', 42);
   const forest = readSave(forestKey);
   const reef = readSave(reefKey);
@@ -50,10 +50,7 @@ try {
   assert.equal(evaluate("document.querySelector('#track-world-select').value"), 'reef');
   assert.equal(evaluate("document.querySelector('#track-stage-select').value"), '42');
   browser('click', '#editor-close');
-  browser('click', '.gate-profile-choice[data-profile="lotem"]');
-  browser('click', '#destination-card-wonder');
-  browser('click', '#profile-button');
-  browser('click', `.profile-menu-option[data-profile="${id}"]`);
+  browser('click', profileChoice);
   browser('click', '[data-character="adva"]');
   assert.equal(mapWorld(), 'reef');
   assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '42');
@@ -107,9 +104,9 @@ try {
   const completedForest = readSave(forestKey);
   const completedReef = readSave(reefKey);
   editMapProfile();
-  select('wonder', 1);
+  select('forest', 36);
   browser('click', '#editor-close');
-  assert.equal(mapWorld(), 'wonder');
+  assert.equal(mapWorld(), 'forest');
   editMapProfile();
   select('reef', 72);
   browser('click', '#editor-close');
@@ -138,32 +135,18 @@ try {
   const resetReef = readSave(reefKey);
 
   editMapProfile();
-  select('wonder', 6);
-  browser('click', '#editor-close');
-  assert.equal(mapWorld(), 'wonder');
-  assert.equal(readSave(wonderKey).currentStage, 6);
-  assert.deepEqual(readSave(reefKey), resetReef);
-  editMapProfile();
   select('forest', 36);
   browser('click', '#editor-close');
   assert.equal(mapWorld(), 'forest');
   assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '36');
   assert.deepEqual(readSave(forestKey), completedForest, 'Opening completed Forest preserves its earned stars');
-  browser('click', '#destinations-nav-button');
-  browser('press', 'Escape');
-  assert.equal(mapWorld(), 'forest', 'Closing the destination chooser keeps the selected Forest map');
   editMapProfile();
   select('forest', 36);
   browser('click', '#editor-close');
   assert.equal(mapWorld(), 'forest');
   assert.equal(readSave(forestKey).progress[36], undefined);
   assert.deepEqual(readSave(reefKey), resetReef);
-  editMapProfile();
-  const updatedWonder = readSave(wonderKey);
-  select('wonder', 6);
-  browser('click', '#editor-close');
-  assert.equal(mapWorld(), 'wonder');
-  assert.deepEqual(readSave(wonderKey), updatedWonder, 'A world-only switch preserves the selected world’s progress');
+  assert.deepEqual(readSave(wonderKey), wonder, 'Navigating and resetting the current journey leaves the older save intact');
   assert.equal(browser('errors').trim(), '');
   console.log('PASS: profile world and stage controls, Reef gallery and captions, stage 72 completion, scoped reset, and world-only switching.');
 } finally {
