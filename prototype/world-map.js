@@ -1548,6 +1548,7 @@ settingsCompanion.addEventListener('change', (event) => {
 profileForm.querySelectorAll('[name="learningLanguage"]').forEach(input => {
   input.addEventListener('change', () => {
     updateSettingsCompanion();
+    if (editingProfileId === null) return;
     syncTrackResetControls();
     trackResetSection.disabled = hasUnsavedLearningLanguage();
     if (trackResetSection.disabled) {
