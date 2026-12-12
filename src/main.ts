@@ -4,6 +4,7 @@ import './styles.css';
 import './shop-scene.css';
 import './memory-scene.css';
 import '../prototype/shared/hint-button.css';
+import calculatorDrawingUrl from './assets/memory/calculator.svg';
 import moonlitGardenUrl from './assets/memory/moonlit-garden.webp';
 import { configureTranslationHintButton } from '../prototype/shared/translation-hint-control.mjs';
 import { initializeSaves, showSaveLoadError } from '../prototype/shared/saves.mjs';
@@ -828,6 +829,23 @@ function getMemoryWord(wordId: string) {
   return word;
 }
 
+function setMemoryDrawing(container: HTMLElement, wordId: string, fallback: string) {
+  if (wordId !== 'calculator') {
+    container.textContent = fallback;
+    return;
+  }
+  // The pocket-calculator glyph (U+1F5A9) is missing from some system fonts.
+  const image = document.createElement('img');
+  image.src = calculatorDrawingUrl;
+  image.alt = '';
+  image.width = 48;
+  image.height = 48;
+  image.style.width = '1em';
+  image.style.height = '1em';
+  image.style.verticalAlign = 'middle';
+  container.append(image);
+}
+
 function renderMemoryBoard() {
   const board = requireElement<HTMLDivElement>('memory-board');
   board.innerHTML = '';
@@ -867,7 +885,7 @@ function renderMemoryBoard() {
       const drawing = document.createElement('span');
       drawing.className = 'memory-card-drawing';
       drawing.setAttribute('aria-hidden', 'true');
-      drawing.textContent = card.drawing;
+      setMemoryDrawing(drawing, card.wordId, card.drawing);
       front.append(drawing);
     }
 
@@ -1363,7 +1381,11 @@ function showMemoryToast(matchedWord: MemoryWord) {
   const matchWord = document.createElement('span');
   matchWord.className = 'memory-toast-word memory-toast-word-english';
   // Hebrew learners see the paired picture instead of an English word.
-  matchWord.textContent = getMemoryLearningLanguage() === 'en' ? matchedWord.english : matchedWord.drawing;
+  if (getMemoryLearningLanguage() === 'en') {
+    matchWord.textContent = matchedWord.english;
+  } else {
+    setMemoryDrawing(matchWord, matchedWord.id, matchedWord.drawing);
+  }
 
   pair.append(hebrewWord, connector, matchWord);
   toastText.replaceChildren(cheer, pair);

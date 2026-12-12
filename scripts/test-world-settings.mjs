@@ -1,103 +1,82 @@
-// Run against the built app on the temporary localhost save server.
+// Run against the built app served by scripts/serve-save-test.mjs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-
 const browser = (...args) => execFileSync('agent-browser', ['--session', 'world-settings', ...args], { encoding: 'utf8', timeout: 35_000 });
 const evaluate = code => JSON.parse(browser('eval', code));
-const origin = 'http://127.0.0.1:8788';
-const url = `${origin}/prototype/world-map.html`;
-const name = `Art${String(Date.now()).slice(-6)}`;
-const chooseWorld = world => browser('click', `[data-settings-world="${world}"]`);
-const openMapSettings = () => {
-  browser('click', '#profile-button');
-  browser('click', '#world-settings-button');
-};
+const visible = selector => browser('wait', selector + ':not([hidden])');
+const legacy = '#destination-gate, #destinations-nav-button, #world-settings, #forest-friend-button';
 
 try {
-  browser('open', url);
+  // Enter via the actual link, with an old preference still stored.
+  browser('open', 'http://127.0.0.1:8788/');
   browser('wait', '.gate-profile-choice');
+  evaluate("localStorage.setItem('bubble_active_destination_v1', 'wonder'); true;");
+  browser('reload');
+  browser('wait', '.gate-profile-choice');
+  assert.equal(evaluate('document.querySelectorAll(' + JSON.stringify(legacy) + ').length'), 0);
   browser('click', '#add-profile-button');
+  const name = 'QA' + String(Date.now()).slice(-6);
   browser('fill', '#profile-name-input', name);
   browser('click', '.save-profile-button');
-  const id = evaluate(`JSON.parse(window.bubblesSaveClient.getItem('bubble_world_map_profiles_v1')).find(profile => profile.name === '${name}').id`);
-  const profile = `.gate-profile-choice[data-profile="${id}"]`;
-  const saves = () => evaluate(`['route-${id}', 'forest-route-${id}-en', 'reef-route-${id}-en'].map(key => window.bubblesSaveClient.getItem(key))`);
+  const id = evaluate("JSON.parse(bubblesSaveClient.getItem('bubble_world_map_profiles_v1')).find(p => p.name === " + JSON.stringify(name) + ').id');
+  const profile = '.gate-profile-choice[data-profile="' + id + '"]';
   browser('click', profile);
-  const before = saves();
-  assert.equal(before[2], null);
-  assert.equal(browser('get', 'count', '#destination-settings-button').trim(), '1', 'Settings is available before entering a world');
-  browser('click', '#destination-settings-button');
-  assert.equal(browser('get', 'count', '[data-settings-world]').trim(), '3');
-  chooseWorld('reef');
-  browser('wait', '#reef-art-visit[open]');
-  browser('set', 'viewport', '390', '844');
-  browser('wait', '--fn', "document.querySelector('#reef-visit-map img').naturalWidth > 0");
-  const dimensions = evaluate(`(() => {
-    const map = document.querySelector('#reef-visit-map');
-    map.scrollLeft = map.scrollWidth;
-    const right = map.scrollLeft;
-    map.scrollLeft = 0;
-    return { right, left: map.scrollLeft, width: map.clientWidth };
-  })()`);
-  assert.equal(dimensions.width, 390);
-  assert.equal(dimensions.left, 0);
-  assert.ok(dimensions.right > 0, 'The map can be explored horizontally on a phone');
-  assert.equal(browser('get', 'url').trim(), url);
-
-  browser('click', '#reef-visit-story');
-  browser('wait', '#reef-visit-video:not([hidden])');
-  assert.match(evaluate("document.querySelector('#reef-visit-video').src"), /reef-video-01\.mp4$/);
-  assert.deepEqual(evaluate("Array.from(document.querySelector('#reef-visit-video').textTracks, track => [track.mode, track.cues.length > 0])"), [['hidden', true], ['showing', true]]);
-  evaluate(`(async () => {
-    const video = document.querySelector('#reef-visit-video');
-    video.playbackRate = 4;
-    await video.play();
-    return true;
-  })()`);
-  browser('wait', '--fn', "document.querySelector('#reef-visit-video').ended");
+  visible('#forest-character-picker');
+  assert.equal(evaluate("document.querySelector('#world').inert"), true);
   browser('press', 'Escape');
-  browser('wait', '--fn', "!document.querySelector('#reef-art-visit').open && !document.querySelector('#reef-visit-video').hasAttribute('src')");
-  assert.equal(evaluate("document.querySelector('#destination-gate').hidden"), false);
-  assert.deepEqual(saves(), before, 'Watching the opening in Settings leaves the journey saves unchanged');
-
-  browser('click', '#destination-settings-button');
-  chooseWorld('wonder');
-  assert.equal(evaluate("document.querySelector('#world').dataset.mapWorld"), 'wonder');
-  openMapSettings();
-  chooseWorld('reef');
-  browser('click', '#reef-visit-close');
-  assert.equal(evaluate("document.querySelector('#world').dataset.mapWorld"), 'wonder');
-  assert.deepEqual(saves(), before);
-  assert.equal(evaluate("document.querySelector('#play-button').disabled"), false);
-
-  browser('click', '#world-settings-button');
-  chooseWorld('forest');
-  browser('wait', '#forest-character-picker:not([hidden])');
-  browser('click', '[data-character="adva"]');
-  browser('wait', '#forest-milestone-dialog:not([hidden])');
-  assert.match(evaluate("document.querySelector('#forest-milestone-video').src"), /forest-video-01\.mp4$/);
-  assert.equal(evaluate("document.querySelector('#world').dataset.mapWorld"), 'forest');
-  assert.equal(saves()[2], null);
+  visible('#profile-gate');
+  assert.equal(evaluate('document.activeElement.dataset.profile'), id, 'Cancel returns keyboard focus to the same child');
+  browser('click', profile);
+  browser('click', '[data-character="nevet"]');
+  visible('#forest-milestone-dialog');
   browser('click', '#forest-milestone-play-btn');
-
+  assert.equal(evaluate("document.querySelector('#world').dataset.mapWorld"), 'forest');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '1');
   browser('click', '#profile-button');
   browser('click', '#edit-profile-button');
-  browser('select', '#track-world-select', 'reef');
+  assert.equal(evaluate("document.querySelector('#editor-title').textContent"), 'הגדרות');
+  const settings = '#profile-editor';
+  for (const selector of ['#profile-name-input', '[name=character]', '[name=learningLanguage]',
+    '[data-time-toggle=day]', '[name=forestCompanion]', '#track-stage-select']) {
+    assert.equal(evaluate('document.querySelector(' + JSON.stringify(settings + ' ' + selector) + ') !== null'), true, selector);
+  }
+  assert.deepEqual(evaluate("Array.from(document.querySelector('#track-world-select').options, option => option.value)"), ['forest', 'reef']);
+  const forestEn = 'forest-route-' + id + '-en';
+  const forestHe = 'forest-route-' + id + '-he';
+  const readRoute = key => evaluate('JSON.parse(bubblesSaveClient.getItem(' + JSON.stringify(key) + '))');
+  const englishBefore = readRoute(forestEn);
+  const hebrewBefore = { ...englishBefore, character: 'zohar' };
+  evaluate('bubblesSaveClient.setItem(' + JSON.stringify(forestHe) + ',' + JSON.stringify(JSON.stringify(hebrewBefore)) + '); true;');
+  browser('click', 'label:has(input[name="forestCompanion"][value="adva"])');
+  browser('select', '#track-stage-select', '3');
   browser('click', '#track-reset-button');
-  browser('click', '#confirm-track-reset-button');
-  browser('click', '#editor-close');
-  const earned = saves();
-  openMapSettings();
-  chooseWorld('wonder');
-  openMapSettings();
-  chooseWorld('reef');
-  assert.equal(evaluate("document.querySelector('#reef-art-visit').open"), false);
-  assert.equal(evaluate("document.querySelector('#world').dataset.mapWorld"), 'reef');
-  assert.equal(browser('get', 'url').trim(), `${url}#reef`);
-  assert.equal(browser('is', 'enabled', '.world-stage[data-stage="37"]').trim(), 'true');
-  assert.deepEqual(saves(), earned);
+  visible('#track-reset-confirm');
+  browser('click', 'label:has(input[name="learningLanguage"][value="he"])');
+  assert.equal(evaluate('document.querySelector("#track-reset-section").disabled'), true);
+  assert.equal(evaluate('document.querySelector("#track-reset-confirm").hidden'), true);
+  assert.match(evaluate('document.querySelector("#track-reset-status").textContent'), /שמרו/);
+  assert.equal(evaluate('document.querySelector("[name=forestCompanion]:checked").value'), 'zohar');
+  assert.deepEqual(readRoute(forestEn), englishBefore);
+  assert.deepEqual(readRoute(forestHe), hebrewBefore);
+  browser('click', 'label:has(input[name="learningLanguage"][value="en"])');
+  assert.equal(evaluate('document.querySelector("#track-reset-section").disabled'), false);
+  assert.equal(evaluate('document.querySelector("[name=forestCompanion]:checked").value'), 'adva');
+  browser('click', '[data-time-toggle=day]');
+  browser('click', 'label:has(input[name="forestCompanion"][value="adva"])');
+  browser('click', '.save-profile-button');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.friend"), 'adva');
+  assert.equal(evaluate("document.documentElement.dataset.timeOfDay"), 'day');
+  assert.equal(evaluate("document.querySelector('#world').inert"), false);
+  evaluate('(async () => { await bubblesSaveClient.flush(); return true; })()');
+  browser('reload');
+  browser('wait', profile);
+  browser('click', profile);
+  assert.equal(evaluate("document.querySelector('#forest-character-picker').hidden"), true);
+  assert.equal(evaluate("document.querySelector('#forest-milestone-dialog').hidden"), true);
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.friend"), 'adva');
+  assert.equal(evaluate("document.documentElement.dataset.timeOfDay"), 'day');
   assert.equal(browser('errors').trim(), '');
-  console.log('PASS: Settings visits, phone artwork panning, real Reef opening playback, save isolation, and entering the playable Reef.');
+  console.log('PASS: Forest direct entry, cancellable first onboarding, shared settings, and persisted appearance and companion.');
 } finally {
   browser('close');
 }

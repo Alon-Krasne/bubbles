@@ -21,7 +21,6 @@ const enterJourney = (id = profileId) => {
   const profileChoice = `.gate-profile-choice[data-profile="${id}"]`;
   browser('wait', profileChoice);
   browser('click', profileChoice);
-  browser('click', '#destination-card-forest');
 };
 
 async function finishPainter() {
