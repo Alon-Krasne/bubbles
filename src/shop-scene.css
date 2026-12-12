@@ -50,8 +50,31 @@
 
 .shop-hud { position: absolute; right: 24px; top: 22px; display: flex; gap: 10px; z-index: 7; font-size: clamp(16px, 1.8vw, 25px); font-weight: 700; }
 .shop-hud-pill { padding: 12px 18px; border-radius: 25px; background: var(--shop-cream); box-shadow: 0 4px 14px #251d3540; }
-#shop-round-coins { position: fixed; right: 4%; top: 65%; display: flex; align-items: center; gap: 5px; font-size: 19px; background: #583821d9; color: #ffde8e; border: 1px solid #f8cf75; }
+#shop-round-coins { position: fixed; right: 4%; bottom: 32%; display: flex; align-items: center; gap: 5px; font-size: 19px; background: #583821d9; color: #ffde8e; border: 1px solid #f8cf75; pointer-events: none; }
 #shop-round-coins::before { content: ''; width: 25px; aspect-ratio: 1; background: url('/prototype/assets/shop/products-5.webp') 33.333% 100% / 400% 400% no-repeat; }
+.shop-coin-pile {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  font-size: min(48px, 9cqw, 6cqh);
+  filter: drop-shadow(0 3px 3px #6d340b88);
+}
+.shop-coin-pile .shop-item-art {
+  position: absolute;
+  width: 1em;
+  bottom: calc((var(--tier) * .24 - .18) * 1em);
+  left: -.5em;
+  transform: scaleY(.78);
+  animation: shopCoinDrop .55s ease-out;
+}
+.shop-coin-pile .shop-item-art:nth-child(3n + 2) { left: -1.07em; }
+.shop-coin-pile .shop-item-art:nth-child(3n) { left: .07em; }
+@keyframes shopCoinDrop {
+  0% { transform: translateY(-1.3em) rotate(-80deg); opacity: 0; }
+  52% { transform: scaleY(.58); filter: brightness(1.55); opacity: 1; }
+  74% { transform: translateY(-.19em) scaleY(.88); }
+  100% { transform: scaleY(.78); }
+}
 #shop-basket-progress { position: fixed; left: 4%; top: 66%; font-size: 16px; padding: 7px 12px; }
 
 .shop-stage, .shop-customer-card { position: absolute; inset: 0; pointer-events: none; }

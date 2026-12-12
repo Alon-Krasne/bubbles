@@ -976,6 +976,25 @@ function revealMemoryCard(cardButton: HTMLDivElement) {
   setMemorySoundButtonFocus(cardButton, true);
 }
 
+function growMemoryFlower(matchNumber: number, pairCount: number) {
+  const flower = document.createElement('span');
+  flower.className = 'memory-flower';
+  flower.setAttribute('aria-hidden', 'true');
+  flower.style.right = `${(matchNumber - 0.5) * 100 / pairCount}%`;
+  flower.innerHTML = `
+    <svg viewBox="0 0 36 40" width="100%" height="100%">
+      <path d="M18 19 Q15 29 18 38" fill="none" stroke="#408953" stroke-width="3"/>
+      <path d="M18 38 Q5 39 3 27 Q15 26 18 38" fill="#75c664" stroke="#42884a"/>
+      <path d="M17 36 Q20 24 33 25 Q30 37 17 36" fill="#a6dc60" stroke="#42884a"/>
+      <path d="M12 10 C10 0 26 0 24 10 C34 6 37 22 26 21
+               C33 30 18 35 18 25 C14 35 2 29 10 21 C-1 22 2 6 12 10Z"
+            fill="currentColor" stroke="#fff6de" stroke-width="1.5"/>
+      <circle cx="18" cy="16" r="6" fill="#ffda57" stroke="#e89737"/>
+      <circle cx="16" cy="14" r="2" fill="#fff7c4"/>
+    </svg>`;
+  requireElement<HTMLDivElement>('memory-board').append(flower);
+}
+
 function matchMemoryCards() {
   const firstCard = memoryFirstCard as HTMLDivElement;
   const secondCard = memorySecondCard as HTMLDivElement;
@@ -991,6 +1010,7 @@ function matchMemoryCards() {
 
   const matchedWord = getMemoryWord(wordId);
   const pairCount = activeMemoryLevel.pairs;
+  growMemoryFlower(memoryMatchedPairs.size, pairCount);
   const isComplete = memoryMatchedPairs.size === pairCount;
   const message = isComplete
     ? `${getMemoryStageTitle(activeMemoryLevel)} הושלם!`

@@ -84,6 +84,8 @@ const SHOP_LEVEL_PROGRESS_STORAGE_KEY = 'bubble_shop_levels';
 const SHOP_COINS_STORAGE_KEY = 'bubble_shop_coins';
 const SHOP_WORD_DECK_STORAGE_KEY = 'bubble_shop_word_decks_v1';
 const SHOP_WIN_RETURN_DELAY_MS = 2400;
+const COINS_PER_TIER = 3;
+const MAX_COIN_TIERS = 7;
 const SHOP_CUSTOMER_EMOJIS = ['🐰', '🐻', '🐱', '🦊', '🐸', '🐼', '🐵', '🐨'];
 const SHOP_CUSTOMER_NAMES = ['נוני', 'מימי', 'קוקו', 'לילי', 'פופי', 'טופי', 'קיקי', 'בוני'];
 const NUMBER_WORDS: Record<number, string> = {
@@ -159,6 +161,11 @@ export function initShopGame(deps: ShopDeps) {
   const trail = requireElement<HTMLDivElement>('shop-level-trail');
   const shelves = requireElement<HTMLDivElement>('shop-shelves');
   const celebration = requireElement<HTMLDivElement>('shop-celebration');
+  const coinTotal = document.createTextNode('0');
+  const coinPile = document.createElement('span');
+  coinPile.className = 'shop-coin-pile';
+  coinPile.setAttribute('aria-hidden', 'true');
+  requireElement<HTMLElement>('shop-round-coins').replaceChildren(coinTotal, coinPile);
 
   requireElement<HTMLButtonElement>('shop-back-btn').addEventListener('click', () => {
     leaveShop();
@@ -296,6 +303,7 @@ export function initShopGame(deps: ShopDeps) {
     state.servedCustomers = 0;
     state.mistakes = 0;
     state.roundCoins = 0;
+    coinPile.replaceChildren();
     state.locked = false;
     requireElement<HTMLElement>('shop-profile-badge').textContent = `המסלול של ${deps.getActiveProfile().name}`;
     clearShopTimers();
@@ -517,7 +525,13 @@ export function initShopGame(deps: ShopDeps) {
   function updateHud() {
     const level = state.activeLevel;
     requireElement<HTMLElement>('shop-served-progress').textContent = `🧺 ${state.servedCustomers}/${level.customerCount}`;
-    requireElement<HTMLElement>('shop-round-coins').textContent = String(getDisplayedCoins());
+    coinTotal.data = String(getDisplayedCoins());
+    const visibleCoins = Math.min(state.roundCoins, COINS_PER_TIER * MAX_COIN_TIERS);
+    while (coinPile.childElementCount < visibleCoins) {
+      const coin = createShopItemArt('star-coin');
+      coin.style.setProperty('--tier', String(Math.floor(coinPile.childElementCount / COINS_PER_TIER)));
+      coinPile.append(coin);
+    }
     requireElement<HTMLButtonElement>('shop-order-replay-btn').disabled = state.locked;
 
     const order = state.currentOrder;

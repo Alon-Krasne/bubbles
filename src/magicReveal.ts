@@ -30,13 +30,35 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
   const $ = <T extends HTMLElement>(id:string) => document.getElementById(id) as T;
   const currentWord = () => VOCAB_WORDS.find(w=>w.id===wordIds[progress.round])!;
   const target = () => context.profileLanguage === 'en' ? currentWord().english.toUpperCase() : currentWord().hebrew;
+  const curtain = root.querySelector<HTMLElement>('.reveal-curtain')!;
+  const trail = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  trail.setAttribute('aria-hidden', 'true');
+  trail.classList.add('reveal-trail');
+  curtain.after(trail);
+
+  function lightTiles(indices: number[]) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const width = curtain.clientWidth;
+    const height = curtain.clientHeight;
+    trail.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    let path = `M${width / 2} ${height}`;
+    for (const index of indices) {
+      const tile = curtain.children[index] as HTMLElement;
+      const x = tile.offsetLeft + tile.offsetWidth / 2;
+      const y = tile.offsetTop + tile.offsetHeight / 2;
+      path += ` Q${x} ${y + tile.offsetHeight * .6} ${x} ${y}`;
+    }
+    trail.innerHTML = `<path d="${path}" pathLength="1"/>`;
+  }
+
   const startRound = () => {
+    trail.replaceChildren();
     progress.guesses = getInitialRevealedLetters(target());
     tileOrder = createRevealTileOrder();
     choices = getRevealChoices(target(), progress.guesses, alphabet);
     lastLetter = '';
     // New picture: rebuild the curtain so last round's open tiles cannot flash through.
-    root.querySelector('.reveal-curtain')!.replaceChildren(...tileOrder.map(() => {
+    curtain.replaceChildren(...tileOrder.map(() => {
       const tile = document.createElement('span');
       tile.textContent = '✦';
       return tile;
@@ -71,11 +93,13 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
     const correct = state.letters.includes(letter);
     if(!correct) progress.mistakes++;
     progress.guesses.push(letter);
-    if(getRevealState(target(),progress.guesses).complete) collectPicture(context.profileId,pictures[progress.round].id,saveStorage);
+    const next = getRevealState(target(),progress.guesses);
+    if(next.complete) collectPicture(context.profileId,pictures[progress.round].id,saveStorage);
     lastLetter = correct ? letter : '';
     if(correct) choices = getRevealChoices(target(),progress.guesses,alphabet);
     render();
-    if(!getRevealState(target(),progress.guesses).complete) $('reveal-message').textContent=state.letters.includes(letter)?'מצאתם אות! עוד קצת קסם מתגלה.':'האות הזאת לא במילה. נסו אות אחרת.';
+    if (next.tiles > state.tiles) lightTiles(tileOrder.slice(state.tiles, next.tiles));
+    if(!next.complete) $('reveal-message').textContent=correct?'מצאתם אות! עוד קצת קסם מתגלה.':'האות הזאת לא במילה. נסו אות אחרת.';
   }
   $('reveal-back').onclick=()=>{stopRecordedSpeech();session.exit();};
   $('reveal-sound').onclick=speak;

@@ -121,6 +121,28 @@
     box-shadow: 0 5px 0 #759b80, 0 0 20px #b6e4b633;
 }
 #memory-board .memory-card:focus-visible { outline: 3px solid #ffe2a1; outline-offset: 4px; }
+#memory-board .memory-flower {
+    position: absolute;
+    top: -17px;
+    height: 36px;
+    aspect-ratio: 36 / 40;
+    translate: 50% 0;
+    transform-origin: 50% 100%;
+    pointer-events: none;
+    color: #ff839f;
+    filter: drop-shadow(0 2px 2px #163b4555);
+}
+#memory-board .memory-flower:nth-of-type(4n + 2) { color: #8aceff; }
+#memory-board .memory-flower:nth-of-type(4n + 3) { color: #ffa05a; }
+#memory-board .memory-flower:nth-of-type(4n) { color: #be99fa; }
+@media (prefers-reduced-motion: no-preference) {
+    #memory-board .memory-flower { animation: gardenBloom 560ms ease-out; }
+}
+@keyframes gardenBloom {
+    0% { transform: scale(0) rotate(-10deg); }
+    60% { transform: scale(1.08) rotate(5deg); }
+    82% { transform: scale(.96) rotate(-3deg); }
+}
 @media (max-width: 700px) {
     #memory-screen:has(.memory-game-area:not(.hidden)) { padding: 80px 12px 36px; }
     #memory-screen:has(.memory-game-area:not(.hidden)) > .back-to-games-btn { top: 16px; left: 12px; }
@@ -130,6 +152,7 @@
     #memory-game-area .memory-message { grid-row: 2; grid-column: 1 / -1; padding: 0; font-size: 14px; }
     #memory-game-area .memory-progress { font-size: 14px; }
     #memory-board { padding: 12px; gap: 10px; border-radius: 22px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #memory-board .memory-flower { top: -11px; height: 21px; }
     #memory-board .memory-card,
     #memory-board[data-pairs] .memory-card { min-height: 112px; }
     #memory-board .memory-card-front,
