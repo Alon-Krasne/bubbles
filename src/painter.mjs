@@ -1,4 +1,5 @@
 import { getPainterWord } from '../prototype/shared/painter-content.mjs';
+import { pictureReactions } from './pictureReactions.mjs';
 import { calculateMasteryStars, formatStarRating } from '../prototype/shared/activity-scoring.mjs';
 
 // Promoted from the reviewed Magic Brush Painter prototype (9b71348).
@@ -601,6 +602,9 @@ function setCompletionModal(open) {
 
 function onCompleteWord() {
   playFanfare();
+  get('finished-picture').src = get('art-color-img').src;
+  get('finished-picture').alt = data.word;
+  get('picture-reaction').innerHTML = pictureReactions[wordId];
   get('paint-badge').textContent = `הושלם! ✨`;
   const isLastWord = wordIndex === wordIds.length - 1;
   get('celebrate-text').textContent = isLastWord ? 'כל הציורים התעוררו לחיים!' : 'עוד ציור מחכה למכחול הקסם שלכם!';
