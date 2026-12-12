@@ -574,3 +574,30 @@
   85% { transform: translate(146px, 105px) rotate(330deg); animation-timing-function: ease-in; }
   100% { transform: translate(163px, 126px) rotate(360deg); }
 }
+
+
+#magic-painter-screen .painter-script-picker {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 3px;
+  border: 2px solid #ead8c7;
+  border-radius: 24px;
+  background: white;
+}
+#magic-painter-screen .painter-script-picker[hidden] { display: none; }
+#magic-painter-screen .painter-script-picker button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: #49392e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#magic-painter-screen .painter-script-picker button[aria-pressed="true"] { background: #ffd9ba; }
+#magic-painter-screen .painter-script-picker button:disabled { cursor: default; }
+#magic-painter-screen .painter-script-picker button:focus-visible { outline: 2px solid #9a4771; }
+#magic-painter-screen .painter-handwriting-glyph { width: 90%; height: 90%; display: block; }

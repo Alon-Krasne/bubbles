@@ -12,6 +12,7 @@ export function openMagicPainter(context: HostedActivityContext, session: Hosted
   const root = document.getElementById('magic-painter-screen')!;
   root.innerHTML = template;
   const language = context.profileLanguage;
+  const hebrewScriptKey = `painter-hebrew-script-${context.profileId}`;
   const pool = getPainterWordPool(level, language);
   const deckKey = `painter-deck-${context.profileId}-${context.destination}-${language}-${vocabularyDeckKey(level.id, pool)}`;
   const savedDeck = localStorage.getItem(deckKey);
@@ -27,6 +28,8 @@ export function openMagicPainter(context: HostedActivityContext, session: Hosted
     freePlay: context.freePlay,
     wordIds: round.selection,
     language,
+    initialHebrewScript: language === 'he' && localStorage.getItem(hebrewScriptKey) === 'handwriting' ? 'handwriting' : 'print',
+    onHebrewScriptChange: (script: string) => localStorage.setItem(hebrewScriptKey, script),
     speakWord: (wordId: string) => playNow([wordRecording(wordId)]),
     speakGuidance: (wordId: string, letter: string) => playNow([
       painterStartAudio(language), wordRecording(wordId), painterLetterAudio(language, letter),

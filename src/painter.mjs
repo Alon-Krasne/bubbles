@@ -3,7 +3,7 @@ import { pictureReactions } from './pictureReactions.mjs';
 import { calculateMasteryStars, formatStarRating } from '../prototype/shared/activity-scoring.mjs';
 
 // Promoted from the reviewed Magic Brush Painter prototype (9b71348).
-export function mountPainter(root, { wordIds, language, freePlay, speakWord, speakGuidance, speakLetter, onExit, onComplete }) {
+export function mountPainter(root, { wordIds, language, freePlay, initialHebrewScript = 'print', onHebrewScriptChange = (_script) => {}, speakWord, speakGuidance, speakLetter, onExit, onComplete }) {
 const get = id => root.querySelector('#' + id);
 if (freePlay) get('painter-back').textContent = '← למשחקים';
 let disposed = false;
@@ -71,12 +71,25 @@ function playDissolveSound() {
 
 let wordIndex = 0;
 let wordId = wordIds[wordIndex];
+let hebrewScript = initialHebrewScript;
 const letterCase = 'titlecase';
-let data = getPainterWord(wordId, language, letterCase);
+const wordData = id => getPainterWord(id, language,
+  language === 'he' && hebrewScript === 'handwriting' ? 'handwriting' : letterCase);
+let data = wordData(wordId);
 const currentLang = language;
-const totalStrokes = wordIds.reduce((sum, id) => sum + getPainterWord(id, language, letterCase).letters
+const countStrokes = () => wordIds.reduce((sum, id) => sum + wordData(id).letters
   .reduce((strokes, letter) => strokes + letter.strokes.length, 0), 0);
+let totalStrokes = countStrokes();
 let mistakes = 0;
+let scriptLocked = false;
+const scriptPicker = get('painter-script-picker');
+const scriptButtons = [...scriptPicker.querySelectorAll('button')];
+function renderScriptPicker() {
+  scriptButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.painterScript === hebrewScript));
+    button.disabled = scriptLocked;
+  });
+}
 let brushColor = '#FF5E62';
 let letterIdx = 0;
 let strokeIdx = 0;
@@ -169,6 +182,28 @@ function resetRound() {
   loadStroke();
 }
 
+function renderSlotLetter(slot, letter) {
+  if (language !== 'he' || hebrewScript !== 'handwriting') {
+    slot.textContent = letter.char;
+    return;
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '48 28 224 258');
+  svg.setAttribute('class', 'painter-handwriting-glyph');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', letter.char);
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', letter.strokes.map(stroke => stroke.d).join(' '));
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '21');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(path);
+  slot.replaceChildren(svg);
+}
+
 function renderWordBanner() {
   
   const banner = get('word-banner');
@@ -181,10 +216,10 @@ function renderWordBanner() {
     slot.id = `slot-${idx}`;
     if (idx < letterIdx) {
       slot.classList.add('filled');
-      slot.textContent = item.char;
+      renderSlotLetter(slot, item);
     } else if (idx === letterIdx) {
       slot.classList.add('active');
-      slot.textContent = item.char;
+      renderSlotLetter(slot, item);
     } else {
       slot.textContent = '?';
     }
@@ -533,6 +568,10 @@ function onDrawUp() {
 
 function onStrokeSuccess() {
   isDrawing = false;
+  if (language === 'he' && !scriptLocked) {
+    scriptLocked = true;
+    renderScriptPicker();
+  }
   clearFeedback();
   playSplashChime();
 
@@ -573,7 +612,7 @@ function onCompleteLetter(letterObj) {
   const slot = get(`slot-${letterIdx}`);
   slot.classList.remove('active');
   slot.classList.add('filled');
-  slot.textContent = letterObj.char;
+  renderSlotLetter(slot, letterObj);
 
   // Advance: let the finished letter shine briefly, then clear the slate.
   // Drawing stays locked until the next letter's guide and state are loaded.
@@ -654,7 +693,7 @@ get('painter-finish').onclick = () => {
   if (wordIndex < wordIds.length - 1) {
     wordIndex++;
     wordId = wordIds[wordIndex];
-    data = getPainterWord(wordId, language, letterCase);
+    data = wordData(wordId);
     loadPicture();
     resetRound();
     speakGuidance(wordId, data.letters[0].char);
@@ -665,6 +704,21 @@ get('painter-finish').onclick = () => {
   const stars = calculateMasteryStars({ mistakes, challengeSize: totalStrokes });
   dispose(); onComplete(stars);
 };
+if (language === 'he') {
+  scriptPicker.hidden = false;
+  renderScriptPicker();
+  scriptButtons.forEach(button => button.addEventListener('click', () => {
+    const next = button.dataset.painterScript;
+    if (scriptLocked || activePointer !== null || next === hebrewScript) return;
+    hebrewScript = next;
+    data = wordData(wordId);
+    totalStrokes = countStrokes();
+    mistakes = 0;
+    onHebrewScriptChange(next);
+    renderScriptPicker();
+    resetRound();
+  }));
+}
 root.querySelectorAll('.color-dot').forEach(button => button.addEventListener('click', () => setBrushColor(button.dataset.color, button)));
 root.querySelector('.color-dot.active').setAttribute('aria-pressed', 'true');
 function loadPicture() {
@@ -674,7 +728,7 @@ function loadPicture() {
 loadPicture();
 resetRound();
 window.render_game_to_text = () => JSON.stringify({
-  game: 'magic-painter', language, letterCase: language === 'en' ? letterCase : null, wordId, word: data.word, letterIdx, strokeIdx,
+  game: 'magic-painter', language, letterCase: language === 'en' ? letterCase : null, hebrewScript: language === 'he' ? hebrewScript : null, wordId, word: data.word, letterIdx, strokeIdx,
   mistakes, inputLocked, isDrawing, progressLen, completedStrokes: completedStrokes.length,
   wordIndex, wordCount: wordIds.length,
   wordComplete: letterIdx === data.letters.length,
