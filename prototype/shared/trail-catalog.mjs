@@ -33,7 +33,7 @@ export const LANGUAGE_POLICIES = Object.freeze({
     target: 'english-without-answer-image',
   }),
   hebrew: Object.freeze({
-    prompt: 'spoken-hebrew',
+    prompt: 'written-hebrew',
     choices: 'semantic-images',
     target: 'hebrew-without-answer-image',
   }),

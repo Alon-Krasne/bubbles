@@ -20,6 +20,7 @@ const opacity = value => browser('wait', '--fn',
 try {
   browser('open', route('en'));
   browser('wait', '.shop-item-tile');
+  assert.equal(evaluate('document.querySelectorAll(".shop-item-label").length'), 0, 'English shelf tiles show pictures only so learners cannot match identical text');
   const sentence = promptText();
   assert.match(sentence, /^(Can I have|I want|I would like|Do you have) .+[?!.]$/, 'Show the spoken English request, not the Hebrew placeholder');
   assert.equal(evaluate('document.querySelector("#shop-order-prompt").dir'), 'ltr');
@@ -67,15 +68,15 @@ try {
   assert.equal(evaluate('document.querySelector("#shop-order-prompt").lang'), 'he');
   assert.equal(evaluate('document.querySelector("#shop-translation-hint").hidden'), true);
   assert.equal(evaluate('document.querySelectorAll("#shop-order-prompt .hebrew-translation-hint").length'), 0);
-  // A child who cannot read still hears the request and picks a picture, so
-  // Hebrew choices stay illustrated with a Hebrew label beside each drawing.
-  assert.equal(
-    evaluate('document.querySelectorAll(".shop-item-label").length'),
-    evaluate('document.querySelectorAll(".shop-item-tile").length'),
-  );
-  assert.equal(evaluate('[...document.querySelectorAll(".shop-item-label")].every(label => label.lang === "he")'), true);
+  // Hebrew mode is reading-first: silent written order with on-demand speaker
+  // and pictured choices without duplicate word labels on the shelf.
+  assert.equal(evaluate('document.querySelectorAll(".shop-item-label").length'), 0);
   assert.equal(evaluate('document.querySelectorAll(".shop-item-illustration").length > 0'), true);
-  console.log('PASS: English order, opt-in Hebrew hover/focus, responsive layout, next-customer reset, and spoken Hebrew pictured choices.');
+  assert.match(evaluate('document.querySelector("#shop-feedback").textContent'), /קראו/);
+  assert.equal(evaluate('new Promise(r => setTimeout(() => r(Boolean(document.querySelector("#recorded-speech")?.src)), 800))'), false, 'Hebrew Store order stays silent until speaker is tapped');
+  browser('click', '#shop-order-replay-btn');
+  browser('wait', '--fn', 'document.querySelector("#recorded-speech")?.readyState >= 2');
+  console.log('PASS: English spoken order, opt-in Hebrew hints, reading-first Hebrew Store with on-demand audio, and pictures-only shelves.');
 } finally {
   browser('close');
 }

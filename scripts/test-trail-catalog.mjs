@@ -132,7 +132,7 @@ assert.deepEqual(LANGUAGE_POLICIES.english, {
   target: 'english-without-answer-image',
 });
 assert.deepEqual(LANGUAGE_POLICIES.hebrew, {
-  prompt: 'spoken-hebrew',
+  prompt: 'written-hebrew',
   choices: 'semantic-images',
   target: 'hebrew-without-answer-image',
 });

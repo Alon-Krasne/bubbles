@@ -102,7 +102,8 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
     if(correct) choices = getRevealChoices(target(),progress.guesses,alphabet);
     render();
     if (next.tiles > state.tiles) lightTiles(tileOrder.slice(state.tiles, next.tiles));
-    if(!next.complete) $('reveal-message').textContent=correct?'מצאתם אות! עוד קצת קסם מתגלה.':'האות הזאת לא במילה. נסו אות אחרת.';
+    if (next.complete) speak();
+    else $('reveal-message').textContent=correct?'מצאתם אות! עוד קצת קסם מתגלה.':'האות הזאת לא במילה. נסו אות אחרת.';
   }
   $('reveal-back').onclick=()=>{stopRecordedSpeech();session.exit();};
   $('reveal-sound').onclick=speak;
@@ -127,6 +128,7 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
     if(button&&!button.disabled){event.preventDefault();guess(letter);}
   });
   render();
+  speak();
   // A readable state hook for the browser acceptance loop; progress is changed only by UI actions.
   (window as any).render_game_to_text=()=>JSON.stringify({game:'magic-reveal',language:context.profileLanguage,wordLength:[...target()].length,guesses:progress.guesses,...getRevealState(target(),progress.guesses),round:progress.round,choices,tileOrder,mistakes:progress.mistakes,hints:progress.hints});
 }

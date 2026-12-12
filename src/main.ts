@@ -979,7 +979,7 @@ function revealMemoryCard(cardButton: HTMLDivElement) {
     const hebrewTranslation = getMemoryWord(cardButton.dataset.wordId as string).hebrew;
     applyEnglishLearningTranslationHint(cardButton, learningLanguage, hebrewTranslation);
   }
-  if (cardKind === getMemoryTargetCardKind()) {
+  if (learningLanguage === 'en' && cardKind === getMemoryTargetCardKind()) {
     speakMemoryWord(cardButton.dataset.wordId as string, cardKind);
   }
   setMemorySoundButtonFocus(cardButton, true);

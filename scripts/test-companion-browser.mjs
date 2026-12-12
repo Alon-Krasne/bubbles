@@ -68,6 +68,10 @@ function checkNarrowPicnic() {
   browser('open', 'http://127.0.0.1:8788/index.html?' + params);
   browser('wait', '.hungry-plate');
   assert.equal(read('document.querySelector(".friend-hint").offsetHeight'), 0);
+  assert.equal(read('Boolean(document.querySelector("#recorded-speech")?.src)'), false, 'Hebrew prompt stays silent until tapped so the child reads first');
+  browser('click', '.friend-listen');
+  wait('document.querySelector("#recorded-speech")?.readyState >= 2');
+  assert.match(read('document.querySelector("#recorded-speech").src'), /\.mp3$/);
   const plates = read(`[...document.querySelectorAll('.hungry-plate')].map(button => {
     const { x, y, width, height } = button.getBoundingClientRect();
     return { x, y, width, height, word: button.getAttribute('aria-label') };

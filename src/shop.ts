@@ -336,7 +336,7 @@ export function initShopGame(deps: ShopDeps) {
       renderCustomer();
       renderShelves();
       renderBasket();
-      setFeedback('הקשיבו להזמנה ובחרו מהמדף');
+      setFeedback(getLearningLanguage() === 'en' ? 'הקשיבו להזמנה ובחרו מהמדף' : 'קראו את ההזמנה ובחרו מהמדף');
       updateHud();
       scheduleOrderPrompt();
       return;
@@ -357,7 +357,7 @@ export function initShopGame(deps: ShopDeps) {
     renderCustomer();
     renderShelves();
     renderBasket();
-    setFeedback('הקשיבו להזמנה ובחרו מהמדף');
+    setFeedback(getLearningLanguage() === 'en' ? 'הקשיבו להזמנה ובחרו מהמדף' : 'קראו את ההזמנה ובחרו מהמדף');
     updateHud();
     saveActiveShopSession();
     scheduleOrderPrompt();
@@ -367,6 +367,9 @@ export function initShopGame(deps: ShopDeps) {
   // answer before it fires, so the prompt must never replace a queued
   // confirmation or the round would stay locked forever.
   function scheduleOrderPrompt() {
+    if (getLearningLanguage() !== 'en') {
+      return;
+    }
     orderPromptTimer = scheduleTimer(() => {
       orderPromptTimer = null;
       if (!state.locked) {
@@ -411,20 +414,14 @@ export function initShopGame(deps: ShopDeps) {
     order.shelfItems.forEach((item) => {
       const tile = document.createElement('button');
       tile.type = 'button';
-      tile.className = 'shop-item-tile has-item-label';
+      tile.className = 'shop-item-tile';
       tile.dataset.itemId = item.id;
       tile.setAttribute('aria-label', learningLanguage === 'he' ? item.hebrew : item.english);
 
       const illustration = document.createElement('span');
       illustration.className = 'shop-item-illustration';
       illustration.append(createShopItemArt(item.id));
-
-      const label = document.createElement('span');
-      label.className = 'shop-item-label';
-      label.lang = learningLanguage === 'he' ? 'he' : 'en';
-      label.dir = learningLanguage === 'he' ? 'rtl' : 'ltr';
-      label.textContent = learningLanguage === 'he' ? item.hebrew : item.english;
-      tile.append(illustration, label);
+      tile.append(illustration);
 
       applyEnglishLearningTranslationHint(tile, learningLanguage, item.hebrew);
       tile.addEventListener('click', () => selectItem(item, tile));
@@ -449,10 +446,12 @@ export function initShopGame(deps: ShopDeps) {
       tile.classList.remove('is-wrong');
       void tile.offsetWidth;
       tile.classList.add('is-wrong');
-      setFeedback('כמעט. מקשיבים שוב');
+      setFeedback(language === 'en' ? 'כמעט. מקשיבים שוב' : 'כמעט. קוראים שוב');
       updateHud();
       saveActiveShopSession();
-      scheduleTimer(() => replayOrder(), 180);
+      if (language === 'en') {
+        scheduleTimer(() => replayOrder(), 180);
+      }
       return;
     }
 

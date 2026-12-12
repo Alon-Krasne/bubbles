@@ -100,12 +100,12 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
     transition = undefined;
     const { target, ids } = round[wins];
     listen.querySelector('strong')!.textContent = nameOf(target);
-    listen.setAttribute('aria-label', `האזינו שוב, ${nameOf(target)}`);
+    listen.setAttribute('aria-label', language === 'he' ? `האזינו למילה ${nameOf(target)}` : `האזינו שוב, ${nameOf(target)}`);
     listen.querySelector('small')!.textContent = VOCAB_WORDS.find(item => item.id === target)!.hebrew;
     listen.disabled = false;
     scene.style.removeProperty('pointer-events');
     view.showChoices(ids, choose);
-    speak();
+    if (language === 'en') speak();
   }
 
   function choose(id: string) {
@@ -113,12 +113,13 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
     if (id !== round[wins].target) {
       mistakes++;
       view.react(id, false, wins);
-      speak();
+      if (language === 'en') speak();
       return;
     }
     listen.disabled = true;
     scene.style.pointerEvents = 'none';
     stopRecordedSpeech();
+    if (language === 'he') speak();
     wins++;
     view.react(id, true, wins);
     progress.textContent = `${wins} / ${ROUND_LENGTH}`;
