@@ -2195,7 +2195,7 @@ body[data-loading] #profile-gate {
   background: radial-gradient(circle at 50% 32%, #6b5340, #33304f 74%);
 }
 
-:root[data-time-of-day="night"] .world-stage[data-game="house"]:not(.is-current):not(.is-complete) {
+:root[data-time-of-day="night"] .world-stage[data-game="bubbles"]:not(.is-current):not(.is-complete) {
   border-color: rgba(168, 232, 222, 0.9);
   background: radial-gradient(circle at 50% 32%, #2f5f6c, #1f2c50 74%);
 }
@@ -2912,14 +2912,14 @@ body[data-loading] #profile-gate {
 .profile-gate .gate-profile-choice span { color:#55726a; }
 .profile-gate .gate-profile-edit { color:#456159; background:transparent; }
 .profile-gate .add-profile-button { background:#24584d; border:2px solid #ffe19a; box-shadow:0 4px 0 #163c34,0 8px 20px #102f3433; color:#fff9ed; min-height:56px; font-size:18px; border-radius:18px; }
-@media(max-width:1000px) {
- .world-chrome { gap:8px; left:12px; right:12px; grid-template-columns:auto 1fr; }
+@media(max-width:1100px) {
+ .world-chrome { height:auto; gap:8px; left:12px; right:12px; grid-template-columns:auto 1fr; }
  .world-chrome .world-title { grid-column:2;grid-row:1;text-align:right; }
  .world-chrome .world-actions { grid-column:1/-1;grid-row:2;justify-content:flex-end; }
  .world-chrome .world-title strong { font-size:24px; }
  .world-chrome .profile-button { height:50px; }
  .world-chrome .profile-avatar { width:34px;height:34px; }
- .world-chrome .destinations-nav-button { font-size:13px;padding:8px;min-height:44px; }
+ .world-chrome .destinations-nav-button { font-size:13px;padding:8px;height:auto;min-height:44px; }
  .world-chrome .star-total { margin-right:auto; }
  .world-chrome .profile-menu { top:56px; }
  .stage-panel { top:auto;bottom:20px; }
@@ -2998,9 +2998,6 @@ body[data-loading] #profile-gate {
   box-shadow: 0 10px 30px #081e3330;
 }
 :root[data-time-of-day="night"] .profile-gate .gate-profile-choice span { color: #55726a; }
-@media (max-width: 1100px) {
-  .world-actions { flex-direction: column; align-items: flex-end; }
-}
 @media (max-width: 720px) {
   .world-chrome { inset: 12px 12px auto; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .world-title { display: none; }

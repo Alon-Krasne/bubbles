@@ -1145,6 +1145,7 @@ function clearProfileRounds(profileId, destination = null, language = null) {
     const isActivityDeck = destinations.some(place => languages.some(lang => (
       key === `shop-decks-${place}-${lang}-${profileId}`
       || key.startsWith(`painter-deck-${profileId}-${place}-${lang}-`)
+      || key.startsWith(`companion-deck-${profileId}-${place}-${lang}-`)
       || key.startsWith(`reveal-deck-${profileId}-${place}-${lang}-`)
       || (place === 'reef' && key.startsWith(`${houseHistoryPrefix}reef-house-`) && key.endsWith(`:${lang}`))
     )));
@@ -1410,6 +1411,8 @@ function closeActivity() {
     window.clearTimeout(launchTimer);
     launchTimer = null;
   }
+  launchOverlay.classList.remove('is-visible');
+  launchOverlay.setAttribute('aria-hidden', 'true');
   activityOverlay.classList.remove('is-visible');
   activityOverlay.setAttribute('aria-hidden', 'true');
   activityFrame.removeAttribute('src');
@@ -1713,7 +1716,9 @@ document.addEventListener('keydown', (event) => {
       return;
     }
     if (activeLaunch) {
+      const practice = activeLaunch.practice;
       closeActivity();
+      if (practice) openFreePlay();
       return;
     }
     closeProfileMenu();

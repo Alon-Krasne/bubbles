@@ -753,6 +753,7 @@ function startMemoryLevel(levelId: MemoryLevelId) {
 }
 
 function getMemoryStageTitle(level: MemoryLevel) {
+  if (hostedActivityContext?.freePlay) return 'גן מילים';
   return hostedActivityContext?.activityId === 'memory-garden'
     ? `שלב ${hostedActivityContext.stageId}`
     : level.title;

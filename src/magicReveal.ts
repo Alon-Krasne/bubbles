@@ -87,7 +87,8 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
     const finishText = context.freePlay ? 'לעוד משחק ←' : 'כל הכבוד! ממשיכים במסע ←';
     $('reveal-next').textContent=progress.round === wordIds.length - 1 ? finishText : 'למילה הבאה ←';
     $('reveal-progress').textContent=`מילה ${progress.round + 1} מתוך ${wordIds.length}`;
-    if(state.complete) $('reveal-message').textContent='כל הכבוד! התמונה נוספה לגלריה שלכם ✨';
+    if(state.complete) $('reveal-message').textContent = context.freePlay
+      ? 'כל הכבוד! גיליתם את התמונה ✨' : 'כל הכבוד! התמונה נוספה לגלריה שלכם ✨';
   }
   function guess(letter:string) {
     const state=getRevealState(target(),progress.guesses);
@@ -96,7 +97,7 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
     if(!correct) progress.mistakes++;
     progress.guesses.push(letter);
     const next = getRevealState(target(),progress.guesses);
-    if(next.complete) collectPicture(context.profileId,pictures[progress.round].id,saveStorage);
+    if(next.complete && !context.freePlay) collectPicture(context.profileId,pictures[progress.round].id,saveStorage);
     lastLetter = correct ? letter : '';
     if(correct) choices = getRevealChoices(target(),progress.guesses,alphabet);
     render();
