@@ -1,0 +1,21 @@
+{
+  "subject": "Create a kawaii chibi unicorn character sprite for a children's bubble-catching game.",
+  "styles": {
+    "unicorn": "soft pastel rainbow mane (pink, purple, mint, blue curls), cream/white body, big sparkly purple anime eyes with star reflections, rounded chubby blob-like proportions, spiral horn with pastel gradient, cute kawaii aesthetic.",
+    "dinosaur": "soft pastel gradient body (mint green to light pink), big sparkly rainbow anime eyes with star reflections, rounded chubby blob-like proportions, small cute spikes on back (pastel yellow), short T-rex arms, cute kawaii aesthetic.",
+    "puppy": "soft cream/peach fluffy body, floppy pastel blue ears, big sparkly rainbow anime eyes with star reflections, rounded chubby blob-like proportions, small wagging tail, pink nose, cute kawaii aesthetic.",
+    "princess": "rainbow gradient blob body (pink to yellow to mint green to sky blue to lavender), small sparkly golden tiara on top, big sparkly anime eyes with star reflections, rounded chubby blob-like proportions, rosy cheeks, cute kawaii aesthetic."
+  },
+  "composition": "character centered facing right, full body visible, solid white background.",
+  "technical": "game sprite ready, clean edges suitable for cutout, consistent size approximately 512x512 pixels, no ground/shadow.",
+  "constraints": "no text, no logos, no watermarks.",
+  "poses": {
+    "idle_1": "Standing neutral with a slight smile, looking forward, relaxed idle pose.",
+    "idle_2": "Head tilted slightly upward, eyes looking up toward the sky (watching bubbles fall), curious happy expression.",
+    "walk_1": "Walking/trotting pose with right front hoof forward, body leaning slightly into the stride, happy expression.",
+    "walk_2": "Walking/trotting mid-stride, hooves passing each other, body centered and balanced, happy expression.",
+    "walk_3": "Walking/trotting with left front hoof forward, body leaning slightly into stride, happy expression.",
+    "celebrate_1": "Celebration pose with front hooves raised up in the air joyfully, huge excited smile, sparkly eyes, super happy expression.",
+    "celebrate_2": "Celebration bounce-down pose, hooves still slightly raised but coming down, joyful bouncy expression, like landing from a small jump."
+  }
+}

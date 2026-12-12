@@ -15,5 +15,3 @@ Prompt set (shared direction): landscape 16:10 full-bleed children's picture-rev
 - `dragon-library.webp`: cuddly mint-green dragon reading a picture book to a rabbit and owl, curved bookshelves, cushions, lanterns, spiral staircase, round window, teapot and plants; no fire or lettering on books.
 
 - `seaside-bubble-workshop.webp`: approved September 21 demo; an otter in a seafoam apron blowing a large transparent iridescent bubble on a seaside boardwalk, a delighted rabbit, yellow duck and ceramic bubble bowl; coral-and-cream workshop awning, glass jars, turquoise sea, sailboat, lighthouse, wildflowers and shells. Clear central focus, airy translucent bubbles and readable expressions in the same tactile gouache/cut-paper style. Generated with the built-in image tool.
-
-The activity shuffles the set and puts pictures this child has not collected first, without repeats within any current level (three to five words). Completing a word adds its picture to the child’s cloud-saved gallery immediately. Starter letters, tile order and letter choices randomize separately each round.
