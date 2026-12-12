@@ -600,9 +600,8 @@ function updateWorldDestinationChrome() {
   forestStoriesButton.hidden = activeDestination !== 'forest';
   const titleEl = document.querySelector('.world-title strong');
   const journeyEl = document.getElementById('journey-label');
-  if (titleEl) {
-    titleEl.textContent = MAP_WORLD_TITLES[mapWorld];
-  }
+  titleEl.textContent = MAP_WORLD_TITLES[mapWorld];
+  if (profileGate.hidden) document.title = titleEl.textContent;
   if (journeyEl) {
     if (activeDestination === 'forest') {
       const friendId = forestProgress[profile.id]?.character;
@@ -671,6 +670,7 @@ function renderJourneyFrontier() {
 }
 
 function openForestCharacterPicker() {
+  document.title = document.getElementById('forest-picker-title').textContent;
   forestCharacterPicker.hidden = false;
   world.inert = true;
   world.setAttribute('aria-hidden', 'true');
@@ -906,6 +906,7 @@ function renderGateProfiles() {
 
 function openGate() {
   closeProfileMenu();
+  document.title = profileGate.querySelector('h1').textContent;
   profileGate.hidden = false;
   world.inert = true;
   world.setAttribute('aria-hidden', 'true');
