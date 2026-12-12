@@ -1,6 +1,6 @@
 {
   "name": "bubbles-game",
-  "version": "7.33.3",
+  "version": "7.34.0",
   "description": "בועות! - A cooperative bubble-catching game for two players",
   "main": "index.html",
   "scripts": {
@@ -28,6 +28,7 @@
     "test:audio-integrity": "node scripts/test-audio-integrity.mjs",
     "test:audio-playback": "node --experimental-strip-types scripts/test-audio-playback-queue.mjs",
     "test:activity-scoring": "node scripts/test-activity-scoring.mjs",
+    "test:game-rewards": "node scripts/test-game-rewards.mjs",
     "pretest:fast-start": "npm run build",
     "test:fast-start": "node scripts/test-fast-start-build.mjs",
     "test:memory-completion": "node --experimental-strip-types scripts/test-memory-completion.mjs",
