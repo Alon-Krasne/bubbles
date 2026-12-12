@@ -1,0 +1,158 @@
+.hungry-picnic {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  container-type: size;
+  isolation: isolate;
+}
+.hungry-meadow {
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  container-type: size;
+}
+.hungry-friend {
+  position: relative;
+  height: min(94cqh, 89cqw);
+  transform: scale(var(--growth, .60));
+  transform-origin: 50% 85%;
+  pointer-events: none;
+}
+.hungry-friend::before {
+  content: "";
+  position: absolute;
+  width: 96%;
+  left: 2%;
+  bottom: -3%;
+  height: 12%;
+  background: radial-gradient(ellipse, #47291899, transparent 70%);
+}
+.hungry-body, .hungry-body img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hungry-body {
+  transform-origin: 50% 87%;
+  filter: drop-shadow(0 4px 5px #38282742);
+}
+.hungry-face {
+  position: absolute;
+  left: var(--mouth-x);
+  top: var(--mouth-y);
+  width: 19%;
+  rotate: var(--tilt);
+  translate: -50% -10%;
+}
+.hungry-mouth {
+  aspect-ratio: 1.45;
+  background: radial-gradient(ellipse 57% 53% at 50% 104%, #ff9d98 0%, #f66170 88%, #a53b48 90%, #632734 94%);
+  border-radius: 42% 42% 55% 55% / 28% 28% 75% 75%;
+  box-shadow: inset 0 0 0 2px #4d2625;
+  opacity: 0;
+  transform-origin: 50% 8%;
+}
+.hungry-face::before, .hungry-face::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  width: 100%;
+  aspect-ratio: 1.2;
+  background: radial-gradient(ellipse, #ff7e7cbd, #ff9b9259 48%, transparent 71%);
+  opacity: 0;
+}
+.hungry-face::before { right: 111%; }
+.hungry-face::after { left: 111%; }
+.hungry-love {
+  position: absolute;
+  right: 5%;
+  top: 30%;
+  font: bold min(15cqh, 13cqw)/1 sans-serif;
+  color: #ff6386;
+  -webkit-text-stroke: 2px #fff3d7;
+  opacity: 0;
+}
+.hungry-love:last-child { left: 0; right: auto; top: 46%; color: #ffa354; }
+.hungry-picnic.is-serving .hungry-mouth,
+.hungry-picnic.is-chewing .hungry-love,
+.hungry-picnic.is-chewing .hungry-face::before,
+.hungry-picnic.is-chewing .hungry-face::after { opacity: 1; }
+
+.hungry-table {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(5px, 1.6cqw, 22px);
+  width: min(98%, 950px);
+  padding: clamp(8px, 3cqh, 28px) 2%;
+  margin-bottom: max(15px, 5cqh);
+  border: 3px solid #fff2bd;
+  border-radius: 15% 15% 6% 6% / 40% 40% 20% 20%;
+  background-color: #fff8de;
+  background-image: linear-gradient(90deg, #e5545944 50%, transparent 50%),
+    linear-gradient(#e5545944 50%, transparent 50%);
+  background-size: 36px 36px;
+  box-shadow: 0 5px #cc7851, 0 11px #82472e, 0 18px 20px #34200d61;
+}
+.hungry-table .hungry-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+  width: clamp(44px, min(26cqw, 23cqh), 156px);
+  min-width: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: radial-gradient(closest-side, #fff 48%, #e4ecf0 74%, #fff 80%, #f7ffff 91%, #83c7d0 92% 95%, #fff 96%);
+  box-shadow: 0 4px #94b5bd, 0 7px 9px #62221d73;
+}
+.hungry-plate .shop-item-art {
+  width: 86%;
+  filter: drop-shadow(0 4px 3px #803c144d);
+}
+.hungry-plate:is(:hover, :focus-visible) { outline: 4px solid #ffd567; outline-offset: 2px; }
+.hungry-plate:focus-visible { outline-color: #125bb0; }
+.hungry-plate:active, .hungry-plate.is-eaten { z-index: 1; cursor: grabbing; }
+.hungry-plate.is-miss { border-color: #ffa476; }
+.hungry-plate.is-eaten .shop-item-art { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hungry-friend { transition: transform 500ms 410ms cubic-bezier(.18, .81, .5, 1.5); }
+  .hungry-picnic.is-chewing .hungry-mouth { animation: hungryBite 900ms ease-in-out; }
+  .hungry-picnic.is-chewing .hungry-face::before,
+  .hungry-picnic.is-chewing .hungry-face::after { animation: hungryBlush 630ms 380ms both; }
+  .hungry-picnic.is-chewing .hungry-love { animation: hungryHeart 720ms 320ms both; }
+  .hungry-picnic.is-chewing .hungry-love:last-child { animation-delay: 410ms; }
+  .hungry-picnic.is-stuffed .hungry-body { animation: hungryHiccup 1200ms 810ms ease-in-out forwards; }
+}
+@keyframes hungryBite {
+  0%, 100% { opacity: 0; transform: scale(.5, .1); }
+  18%, 39% { opacity: 1; transform: scale(1.2); }
+  54%, 80% { opacity: 0; transform: scale(.9, .12); }
+  65%, 89% { opacity: 1; transform: scale(.78, .64); }
+}
+@keyframes hungryBlush {
+  0%, 100% { opacity: 0; transform: scale(.5); }
+  28%, 73% { opacity: 1; transform: scale(1.12); }
+  51% { opacity: .7; transform: scale(.84); }
+}
+@keyframes hungryHeart {
+  0% { opacity: 0; transform: scale(.1) rotate(-20deg); }
+  35% { opacity: 1; transform: translateY(-45%) scale(1.15) rotate(10deg); }
+  100% { opacity: 0; transform: translateY(-140%) scale(.8) rotate(-12deg); }
+}
+@keyframes hungryHiccup {
+  22% { transform: scale(1.32, .87) rotate(-5deg); }
+  46% { transform: scale(.74, .98) translateY(-7%) rotate(9deg); }
+  68% { transform: scale(.96, .62) rotate(-6deg); }
+  82% { transform: scale(.64, .77) rotate(4deg); }
+  100% { transform: scale(.70); }
+}

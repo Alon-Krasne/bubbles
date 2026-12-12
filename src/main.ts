@@ -1,4 +1,5 @@
 import { openMagicPainter } from './magicPainter';
+import { openCompanionGame } from './companionGame';
 import { openMagicReveal } from './magicReveal';
 import './styles.css';
 import './shop-scene.css';
@@ -48,7 +49,7 @@ const hostedActivitySession = hostedActivityContext
   ? createHostedActivitySession(hostedActivityContext)
   : null;
 
-type ScreenId = 'magic-painter-screen' | 'magic-reveal-screen' | 'game-select-screen' | 'memory-screen' | 'shop-screen' | 'start-screen' | 'game-hud' | 'end-screen';
+type ScreenId = 'companion-screen' | 'magic-painter-screen' | 'magic-reveal-screen' | 'game-select-screen' | 'memory-screen' | 'shop-screen' | 'start-screen' | 'game-hud' | 'end-screen';
 type MemoryDifficulty = 'easy' | 'medium' | 'hard';
 type MemoryCardKind = 'hebrew' | 'english';
 type MemoryLevelId = string;
@@ -587,6 +588,12 @@ function openHostedActivity() {
     return;
   }
 
+  if (hostedActivityContext.companionGame) {
+    showScreen('companion-screen');
+    openCompanionGame(hostedActivityContext.companionGame, requireHostedActivitySession());
+    return;
+  }
+
   if (hostedActivityContext.activityId === 'magic-painter') {
     showScreen('magic-painter-screen');
     openMagicPainter(hostedActivityContext, requireHostedActivitySession());
@@ -606,12 +613,13 @@ function openHostedActivity() {
     }
     requireElement<HTMLButtonElement>('memory-map-btn').hidden = true;
     const celebrationButton = requireElement<HTMLButtonElement>('memory-celebration-next-btn');
-    celebrationButton.textContent = 'חזרה למסלול';
-    celebrationButton.setAttribute('aria-label', 'חזרה למסלול');
+    const returnLabel = hostedActivityContext.freePlay ? 'חזרה למשחקים' : 'חזרה למסלול';
+    celebrationButton.textContent = returnLabel;
+    celebrationButton.setAttribute('aria-label', returnLabel);
     const backButton = requireElement<HTMLButtonElement>('memory-back-btn');
-    backButton.querySelector<HTMLElement>('span:last-child')!.textContent = 'חזרה למסלול';
-    backButton.setAttribute('aria-label', 'חזרה למסלול');
-    backButton.title = 'חזרה למסלול';
+    backButton.querySelector<HTMLElement>('span:last-child')!.textContent = returnLabel;
+    backButton.setAttribute('aria-label', returnLabel);
+    backButton.title = returnLabel;
     openMemoryGarden();
     startMemoryLevel(level.id);
     return;
