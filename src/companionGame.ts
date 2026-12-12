@@ -22,23 +22,41 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
   const root = document.getElementById('companion-screen')!;
   root.innerHTML = `
     <header class="friend-bar">
-      <button type="button" class="friend-back" aria-label="${freePlay ? 'חזרה למשחק חופשי' : 'חזרה למפה'}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg>
-      </button>
-      <button type="button" class="friend-hint" dir="rtl"></button>
+      <div class="friend-tools">
+        <button type="button" class="friend-back" aria-label="${freePlay ? 'חזרה למשחק חופשי' : 'חזרה למפה'}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z"/></svg>
+        </button>
+        <button type="button" class="friend-hint" dir="rtl"></button>
+      </div>
       <button type="button" class="friend-listen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L13 4V20L7 15H3Z M16 9Q19 12 16 15 M19 5Q25 12 19 19"/></svg>
         <span><strong lang="${language}" dir="auto" aria-live="polite"></strong>
           <small class="friend-translation" lang="he" dir="rtl"></small></span>
       </button>
-      <span class="friend-progress" dir="ltr"></span>
+      <div class="friend-counter">
+        <span class="friend-progress"></span>
+        <span class="friend-pips" aria-hidden="true">${'<i></i>'.repeat(ROUND_LENGTH)}</span>
+      </div>
     </header>
     <div class="friend-scene"></div>
     <dialog class="friend-finish" aria-labelledby="friend-result">
-      <img alt="" src="./prototype/assets/forest/companion-${game.companion}.webp">
-      <h2 id="friend-result">${popping ? 'הצלחתם להמריא!' : 'טעים בטירוף!'}</h2>
-      <div class="friend-stars"></div>
-      <button type="button">${freePlay ? 'לעוד משחק' : 'ממשיכים במסע'} ←</button>
+      <div class="friend-vignette">
+        <img alt="" src="./prototype/assets/forest/companion-${game.companion}.webp">
+      </div>
+      <div class="friend-prize">
+        <h2 id="friend-result">${popping ? 'הצלחתם להמריא!' : 'טעים בטירוף!'}</h2>
+        <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+          <defs>
+            <linearGradient id="friend-gold" x2="0" y2="1">
+              <stop stop-color="#fffbc4"/><stop offset=".4" stop-color="#ffe658"/>
+              <stop offset=".41" stop-color="#ffce32"/><stop offset="1" stop-color="#ff9d18"/>
+            </linearGradient>
+            <path id="friend-star" d="M29 6 Q32 0 35 6 L42 20 L57 22 Q64 23 59 28 L48 39 L51 54 Q52 61 46 58 L32 51 L18 58 Q12 61 13 54 L16 39 L5 28 Q0 23 7 22 L22 20 Z"/>
+          </defs>
+        </svg>
+        <div class="friend-stars"></div>
+        <button type="button">${freePlay ? 'לעוד משחק' : 'ממשיכים במסע'} ←</button>
+      </div>
     </dialog>`;
 
   const scene = root.querySelector<HTMLElement>('.friend-scene')!;
@@ -48,6 +66,7 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
   hint.title = 'הצגת המילה בעברית';
   const listen = root.querySelector<HTMLButtonElement>('.friend-listen')!;
   const progress = root.querySelector<HTMLElement>('.friend-progress')!;
+  const pips = root.querySelectorAll('.friend-pips i');
   const finish = root.querySelector('dialog')!;
   let wins = 0;
   let mistakes = 0;
@@ -103,6 +122,7 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
     wins++;
     view.react(id, true, wins);
     progress.textContent = `${wins} / ${ROUND_LENGTH}`;
+    pips[wins - 1].classList.add('is-lit');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     transition = wins === ROUND_LENGTH
       ? window.setTimeout(celebrate, reduced ? 850 : 2100)
@@ -121,7 +141,10 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
   }
 
   function celebrate() {
-    finish.querySelector('.friend-stars')!.textContent = formatStarRating(earnedStars());
+    const stars = formatStarRating(earnedStars());
+    finish.querySelector('.friend-stars')!.innerHTML = Array.from(stars, symbol =>
+      `<span class="${symbol === '★' ? 'is-earned' : ''}">${symbol}<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#friend-star"/></svg></span>`
+    ).join('');
     finish.querySelector('button')!.onclick = leave;
     finish.oncancel = event => { event.preventDefault(); leave(); };
     finish.showModal();
