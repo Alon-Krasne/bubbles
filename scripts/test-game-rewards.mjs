@@ -55,7 +55,9 @@ function checkReveal(reduced) {
   const trail = '.reveal-trail path';
   assert.equal(count(trail), 0);
   const before = count('.revealed');
+  const offered = evaluate('[...document.querySelectorAll("#reveal-keyboard button")].map(button => button.textContent)');
   browser('click', '#reveal-hint');
+  assert.ok(offered.includes(evaluate('JSON.parse(render_game_to_text()).guesses.at(-1)')), 'Hint uses a visible letter');
   assert.ok(count('.revealed') > before);
   assert.equal(count(trail), reduced ? 0 : 1);
   const length = evaluate('JSON.parse(render_game_to_text()).wordLength');

@@ -29,7 +29,11 @@ function complete(activity, { homeDuringFinale = false } = {}) {
     const word = game('return d.querySelector(".friend-listen strong").textContent');
     const target = VOCABULARY.find(w => w.english === word).id;
     const selector = '[data-item-id="' + target + '"]';
-    if (turn === 1) assert.ok(game('return d.activeElement.matches("[data-item-id]")'), 'Keep the keyboard on the choices');
+    if (turn === 1) {
+      assert.ok(game('return d.activeElement.matches("[data-item-id]")'), 'Keep the keyboard on the choices');
+      assert.equal(game('return d.querySelector(".friend-translation").offsetHeight'), 0, 'A hint applies to one word');
+      assert.equal(game('return d.querySelector(".friend-hint").getAttribute("aria-pressed")'), 'false');
+    }
     if (turn === 0) {
       assert.equal(game(`return d.querySelector('${selector}').getAttribute('aria-label')`), word);
       assert.equal(game('return d.querySelector(".friend-translation").offsetHeight'), 0);

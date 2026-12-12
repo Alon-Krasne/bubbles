@@ -1,6 +1,6 @@
 import { VOCAB_WORDS } from './words';
 import { playRecordedSequence, stopRecordedSpeech, vocabularyWordAudio, hebrewWordAudio } from './recordedSpeech';
-import { getRevealState, getRevealHint, getInitialRevealedLetters, createRevealTileOrder, getRevealChoices } from '../prototype/shared/magic-reveal.mjs';
+import { getRevealState, getInitialRevealedLetters, createRevealTileOrder, getRevealChoices } from '../prototype/shared/magic-reveal.mjs';
 import { getGameLevel } from '../prototype/shared/trail-catalog.mjs';
 import type { HostedActivitySession, HostedActivityContext } from './hostedActivity';
 import './magic-reveal.css';
@@ -107,7 +107,12 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
   }
   $('reveal-back').onclick=()=>{stopRecordedSpeech();session.exit();};
   $('reveal-sound').onclick=speak;
-  $('reveal-hint').onclick=()=>{if(getRevealState(target(),progress.guesses).complete)return;progress.hints++;guess(getRevealHint(target(),progress.guesses));};
+  $('reveal-hint').onclick = () => {
+    if (!choices.length) return;
+    const answer = choices.find(letter => target().includes(letter))!;
+    progress.hints++;
+    guess(answer);
+  };
   $('reveal-next').onclick=()=>{
     if(progress.round === wordIds.length - 1) {
       const help = progress.mistakes + progress.hints;

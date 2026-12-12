@@ -62,8 +62,6 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
   const scene = root.querySelector<HTMLElement>('.friend-scene')!;
   const view = (popping ? createBubblePop : createHungryCompanion)(scene, game.companion, nameOf);
   const hint = root.querySelector<HTMLButtonElement>('.friend-hint')!;
-  configureTranslationHintButton(hint, language);
-  hint.title = 'הצגת המילה בעברית';
   const listen = root.querySelector<HTMLButtonElement>('.friend-listen')!;
   const progress = root.querySelector<HTMLElement>('.friend-progress')!;
   const pips = root.querySelectorAll('.friend-pips i');
@@ -98,6 +96,8 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
 
   function present() {
     transition = undefined;
+    configureTranslationHintButton(hint, language);
+    hint.title = 'הצגת המילה בעברית';
     const { target, ids } = round[wins];
     listen.querySelector('strong')!.textContent = nameOf(target);
     listen.setAttribute('aria-label', language === 'he' ? `האזינו למילה ${nameOf(target)}` : `האזינו שוב, ${nameOf(target)}`);
