@@ -74,19 +74,23 @@ export function openCompanionGame(game: NonNullable<HostedActivityContext['compa
       : window.setTimeout(present, reduced ? 650 : 1100);
   }
 
+  const earnedStars = () => calculateMasteryStars({ mistakes, challengeSize: ROUND_LENGTH });
+
+  function leave() {
+    clearTimeout(transition);
+    stopRecordedSpeech();
+    if (wins === ROUND_LENGTH) session.complete(earnedStars());
+    else session.exit();
+  }
+
   function celebrate() {
-    const stars = calculateMasteryStars({ mistakes, challengeSize: ROUND_LENGTH });
-    finish.querySelector('.friend-stars')!.textContent = formatStarRating(stars);
-    finish.querySelector('button')!.onclick = () => session.complete(stars);
-    finish.oncancel = event => { event.preventDefault(); session.complete(stars); };
+    finish.querySelector('.friend-stars')!.textContent = formatStarRating(earnedStars());
+    finish.querySelector('button')!.onclick = leave;
+    finish.oncancel = event => { event.preventDefault(); leave(); };
     finish.showModal();
   }
 
-  root.querySelector<HTMLButtonElement>('.friend-back')!.onclick = () => {
-    clearTimeout(transition);
-    stopRecordedSpeech();
-    session.exit();
-  };
+  root.querySelector<HTMLButtonElement>('.friend-back')!.onclick = leave;
   listen.onclick = speak;
   progress.textContent = `0 / ${ROUND_LENGTH}`;
   present();
