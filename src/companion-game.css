@@ -12,10 +12,18 @@
   padding: clamp(6px, 2vh, 22px) clamp(8px, 2vw, 24px) 4px;
   display: grid;
   direction: ltr;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   gap: clamp(6px, 1.5vw, 20px);
   align-items: center;
   z-index: 1;
+}
+.friend-bar:has(.friend-hint[hidden]) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.friend-bar .friend-hint[hidden], .friend-translation { display: none; }
+.friend-hint[aria-pressed="true"] { background: #ffe48b; }
+.friend-hint[aria-pressed="true"] + .friend-listen .friend-translation {
+  display: block;
+  color: #187c7c;
+  font-size: .8em;
 }
 .friend-bar > *, .friend-finish button {
   display: flex;
@@ -44,12 +52,20 @@
 .friend-back { width: 46px; }
 .friend-progress { justify-self: end; white-space: nowrap; padding-inline: 12px; }
 .friend-listen {
+  justify-self: center;
   padding: 7px clamp(12px,3vw,30px);
   gap: clamp(6px,1vw,14px);
-  font-size: clamp(20px,min(5.5vw,6vh),44px);
+  font-size: clamp(16px,min(5.2vw,6vh),44px);
   min-width: min(38vw,360px);
-  max-width: 54vw;
-  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.friend-bar .friend-hint { min-width: 46px; }
+@media (max-width: 480px) {
+  .friend-bar { gap: 4px; padding-inline: 5px; }
+  .friend-bar .friend-hint { width: 46px; font-size: 0; }
+  .friend-hint::before { content: '💡'; font-size: 21px; }
+  .friend-listen { padding-inline: 5px; gap: 3px; }
+  .friend-progress { padding-inline: 5px; }
 }
 .friend-listen svg { color: #187c7c; width: 1.05em; }
 .friend-scene { flex: 1; min-height: 0; width: 100%; position: relative; }

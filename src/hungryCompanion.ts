@@ -1,6 +1,5 @@
 import { createShopItemArt } from './shop-art';
 import { ROUND_LENGTH } from '../prototype/shared/companion-games.mjs';
-import { VOCAB_WORDS } from './words';
 import './hungry-companion.css';
 
 const portraits = {
@@ -9,7 +8,7 @@ const portraits = {
   zohar: { width: 357, height: 533, mouthX: 236, mouthY: 224, tilt: -11 },
 };
 
-export function createHungryCompanion(scene: HTMLElement, companion: string) {
+export function createHungryCompanion(scene: HTMLElement, companion: string, nameOf: (id: string) => string) {
   const portrait = portraits[companion];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const picnic = document.createElement('div');
@@ -18,7 +17,7 @@ export function createHungryCompanion(scene: HTMLElement, companion: string) {
     <div class="hungry-meadow" aria-hidden="true">
       <div class="hungry-friend">
         <div class="hungry-body">
-          <img src="/prototype/assets/forest/companion-${companion}.webp" alt="" draggable="false">
+          <img src="./prototype/assets/forest/companion-${companion}.webp" alt="" draggable="false">
           <div class="hungry-face">
             <div class="hungry-mouth"></div>
           </div>
@@ -43,7 +42,7 @@ export function createHungryCompanion(scene: HTMLElement, companion: string) {
     plate.type = 'button';
     plate.className = 'hungry-plate';
     plate.dataset.itemId = id;
-    plate.setAttribute('aria-label', VOCAB_WORDS.find(word => word.id === id)!.hebrew);
+    plate.setAttribute('aria-label', nameOf(id));
     const food = createShopItemArt(id);
     plate.append(food);
 
@@ -61,16 +60,21 @@ export function createHungryCompanion(scene: HTMLElement, companion: string) {
       if (!plate.hasPointerCapture(event.pointerId)) return;
       const dx = event.clientX - originX;
       const dy = event.clientY - originY;
-      if (!dragged && Math.hypot(dx, dy) < 10) return;
+      if (!dragged && Math.hypot(dx, dy) < 16) return;
       dragged = true;
       picnic.classList.add('is-serving');
       food.style.translate = `${dx}px ${dy}px`;
     };
     plate.onpointerup = event => {
       if (!dragged || !plate.hasPointerCapture(event.pointerId)) return;
+      const plateBox = plate.getBoundingClientRect();
+      const onPlate = event.clientX >= plateBox.left && event.clientX <= plateBox.right &&
+        event.clientY >= plateBox.top && event.clientY <= plateBox.bottom;
+      const bite = food.getBoundingClientRect();
       const box = friend.getBoundingClientRect();
-      if (event.clientX >= box.left && event.clientX <= box.right &&
-          event.clientY >= box.top && event.clientY <= box.bottom) choose(id);
+      const overlaps = bite.left <= box.right && bite.right >= box.left &&
+        bite.top <= box.bottom && bite.bottom >= box.top;
+      if (onPlate || overlaps) choose(id);
     };
     plate.onlostpointercapture = () => {
       picnic.classList.remove('is-serving');

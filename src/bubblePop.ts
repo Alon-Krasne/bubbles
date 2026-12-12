@@ -1,9 +1,8 @@
 import { createShopItemArt } from './shop-art';
-import { VOCAB_WORDS } from './words';
 import { ROUND_LENGTH } from '../prototype/shared/companion-games.mjs';
 import './bubble-pop.css';
 
-export function createBubblePop(scene: HTMLElement, companion: string) {
+export function createBubblePop(scene: HTMLElement, companion: string, nameOf: (id: string) => string) {
   const sky = document.createElement('div');
   sky.className = 'pop-sky';
   sky.innerHTML = `
@@ -12,7 +11,7 @@ export function createBubblePop(scene: HTMLElement, companion: string) {
     </div>
     <div class="pop-choices"></div>`;
   const friend = sky.querySelector<HTMLElement>('.pop-friend')!;
-  friend.querySelector('img')!.src = `/prototype/assets/forest/companion-${companion}.webp`;
+  friend.querySelector('img')!.src = `./prototype/assets/forest/companion-${companion}.webp`;
   const choices = sky.querySelector<HTMLElement>('.pop-choices')!;
   scene.replaceChildren(sky);
 
@@ -23,7 +22,7 @@ export function createBubblePop(scene: HTMLElement, companion: string) {
       button.className = 'pop-choice';
       button.type = 'button';
       button.dataset.itemId = id;
-      button.setAttribute('aria-label', VOCAB_WORDS.find(word => word.id === id)!.hebrew);
+      button.setAttribute('aria-label', nameOf(id));
       const bubble = document.createElement('span');
       bubble.className = 'pop-bubble';
       bubble.append(createShopItemArt(id));

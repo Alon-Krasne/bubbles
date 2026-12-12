@@ -29,6 +29,7 @@ function complete(activity, { homeDuringFinale = false } = {}) {
     const word = game('return d.querySelector(".friend-listen strong").textContent');
     const target = VOCABULARY.find(w => w.english === word).id;
     const selector = '[data-item-id="' + target + '"]';
+    if (turn === 1) assert.ok(game('return d.activeElement.matches("[data-item-id]")'), 'Keep the keyboard on the choices');
     if (turn === 0) {
       assert.equal(game(`return d.querySelector('${selector}').getAttribute('aria-label')`), word);
       assert.equal(game('return d.querySelector(".friend-translation").offsetHeight'), 0);
@@ -40,7 +41,7 @@ function complete(activity, { homeDuringFinale = false } = {}) {
       game(`d.querySelector('[data-item-id]:not(${selector})').click(); return true`);
       assert.equal(game('return d.querySelector(".friend-progress").textContent'), '0 / 5');
     }
-    game(`const button = d.querySelector('${selector}'); button.click(); button.click(); return true`);
+    game(`const button = d.querySelector('${selector}'); button.focus(); button.click(); button.click(); return true`);
     assert.equal(game('return d.querySelector(".friend-progress").textContent'), (turn + 1) + ' / 5');
     if (hungry) assert.ok(game('return d.querySelector(".hungry-picnic").classList.contains("is-chewing")'));
     else assert.equal(game('return d.querySelectorAll(".pop-balloon").length'), turn + 1);
@@ -130,6 +131,16 @@ try {
     play('#free-games [data-game=' + name + ']');
     if (name === 'memory' || name === 'shop') {
       assert.doesNotMatch(game('return d.querySelector(".screen.active").innerText'), /שלב\s*\d+/);
+    }
+    if (name === 'reveal') {
+      const gallery = () => read(`bubblesSaveClient.getItem('gallery-${id}')`);
+      const before = gallery();
+      assert.ok(game(`
+        const hint = d.querySelector('#reveal-hint');
+        for (let i = 0; i < 26 && !hint.disabled; i++) hint.click();
+        return !d.querySelector('#reveal-next').hidden;
+      `));
+      assert.equal(gallery(), before, 'Practice must not unlock journey gallery pictures');
     }
     game(`d.querySelector('${back}').click(); return true`);
     browser('wait', '#free-play[open]');

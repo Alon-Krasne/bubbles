@@ -40,7 +40,10 @@ for (const route of [forest, REEF_JOURNEY_STAGES]) {
 for (const activity of ['bubble-pop', 'hungry-companion']) {
   for (const language of ['en', 'he']) {
     for (let rank = 1; rank <= 8; rank++) {
-      const round = companionRound(activity, rank, language);
+      const { round, state } = companionRound(activity, rank, language, null);
+      const replay = companionRound(activity, rank, language, state);
+      assert.equal(new Set([...round, ...replay.round].map(item => item.target)).size, 10,
+        `${activity} ${language} rank ${rank} should give two fresh rounds`);
       assert.equal(new Set(round.map(item => item.target)).size, 5);
       for (const { ids, target } of round) {
         assert.equal(ids.length, rank <= 2 ? 3 : rank <= 4 ? 4 : 5);
