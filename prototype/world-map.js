@@ -1,5 +1,5 @@
 import { openGallery } from './gallery.js';
-import { freePlayStages, playableStage } from './shared/companion-games.mjs';
+import { freePlayStages } from './shared/companion-games.mjs';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -353,13 +353,15 @@ function hasFinishedWorldHandoff(forest, reef) {
 
 function loadJourneyStages() {
   const progress = getRouteProgress();
-  stages = applyJourneyOrder(TRAIL_STAGES, progress.stageOrder).map(playableStage);
+  stages = applyJourneyOrder(TRAIL_STAGES, progress.stageOrder);
   reefProgress = activeDestination === 'forest' && progress.progress[FIRST_REGION_LENGTH] > 0
     ? openReefRoute(getProfile(), saveStorage)
     : null;
   mapWorld = !visitingCompletedForest && progress.character && hasFinishedWorldHandoff(progress, reefProgress)
     ? 'reef' : activeDestination;
-  screenStages = mapWorld === 'reef' ? REEF_JOURNEY_STAGES.map(playableStage) : stages;
+  screenStages = mapWorld === 'reef'
+    ? applyJourneyOrder(REEF_JOURNEY_STAGES, reefProgress.stageOrder)
+    : stages;
   world.dataset.mapWorld = mapWorld;
   const hash = mapWorld === 'reef' ? '#reef' : '';
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
@@ -1025,13 +1027,15 @@ function getEditedTrack() {
   if (world === 'reef') {
     const reef = readReefRoute(profile, saveStorage);
     return {
-      profile, world, stages: REEF_JOURNEY_STAGES.map(playableStage), offset: FIRST_REGION_LENGTH,
+      profile, world,
+      stages: reef?.stageOrder ? applyJourneyOrder(REEF_JOURNEY_STAGES, reef.stageOrder) : REEF_JOURNEY_STAGES,
+      offset: FIRST_REGION_LENGTH,
       progress: reef ?? createTrackProgress(1, REEF_JOURNEY_STAGES.length),
       needsHandoff: !hasFinishedWorldHandoff(forestProgress[profile.id], reef),
     };
   }
   const progress = getRouteProgress(profile.id, world);
-  return { profile, world, stages: applyJourneyOrder(TRAIL_STAGES, progress.stageOrder).map(playableStage), offset: 0, progress, needsHandoff: false };
+  return { profile, world, stages: applyJourneyOrder(TRAIL_STAGES, progress.stageOrder), offset: 0, progress, needsHandoff: false };
 }
 
 function renderTrackResetOptions() {

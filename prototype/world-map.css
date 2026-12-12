@@ -2106,6 +2106,11 @@ body[data-loading] #profile-gate {
   background: radial-gradient(circle at 50% 32%, #2f5f6c, #1f2c50 74%);
 }
 
+:root[data-time-of-day="night"] .world-stage[data-game="hungry"]:not(.is-current):not(.is-complete) {
+  border-color: rgba(255, 198, 168, 0.9);
+  background: radial-gradient(circle at 50% 32%, #6d433b, #33244b 74%);
+}
+
 /* Destinations Nav Button */
 .destinations-nav-button {
   height: 60px;
@@ -2919,6 +2924,7 @@ body[data-loading] #profile-gate {
 }
 
 .activity-symbol-painter::before { content: '🎨'; font-size: 38px; line-height: 1; }
+.activity-symbol-hungry::before { content: '🍎'; font-size: 38px; line-height: 1; }
 
 .world-chrome #free-play-button {
   color: #253f44;

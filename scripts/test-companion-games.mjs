@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { companionRound, freePlayStages, playableStage } from '../prototype/shared/companion-games.mjs';
+import { companionRound, freePlayStages } from '../prototype/shared/companion-games.mjs';
 import { applyJourneyOrder, createJourneyOrder } from '../prototype/shared/journey-order.mjs';
 import { TRAIL_STAGES, REEF_JOURNEY_STAGES } from '../prototype/shared/trail-catalog.mjs';
 import { VOCABULARY } from '../prototype/shared/vocabulary-catalog.mjs';
@@ -8,16 +8,15 @@ import { SHOP_ART_IDS } from '../prototype/shared/shop-art-ids.mjs';
 import { readHostedActivityContext } from '../src/hostedActivity.ts';
 
 const forest = applyJourneyOrder(TRAIL_STAGES, createJourneyOrder(TRAIL_STAGES));
-for (const route of [forest, REEF_JOURNEY_STAGES]) {
-  const stages = route.map(playableStage);
+const reef = applyJourneyOrder(REEF_JOURNEY_STAGES, createJourneyOrder(REEF_JOURNEY_STAGES));
+for (const stages of [forest, reef]) {
   assert.equal(stages.length, 36);
-  assert.equal(stages.filter(stage => stage.game === 'bubbles').length, 8);
-  for (const [index, stage] of stages.entries()) {
-    assert.equal(stage.id, route[index].id);
-    assert.equal(stage.difficultyRank, route[index].difficultyRank);
+  for (const game of ['bubbles', 'hungry', 'painter', 'shop', 'memory', 'reveal']) {
+    assert.equal(stages.filter(stage => stage.game === game).length, 6);
+  }
+  for (const stage of stages) {
     assert.notEqual(stage.game, 'house');
     assert.notEqual(stage.title, 'הבית הקסום');
-    if (route[index].game !== 'house') assert.equal(stage, route[index]);
     const menu = freePlayStages(stages, stage);
     assert.deepEqual(menu.map(s => s.game), ['bubbles', 'hungry', 'painter', 'shop', 'memory', 'reveal']);
     for (const item of [stage, ...menu]) {

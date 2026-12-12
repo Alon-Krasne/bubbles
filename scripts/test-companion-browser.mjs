@@ -61,7 +61,7 @@ function checkNarrowPicnic() {
   browser('set', 'viewport', '320', '568');
   browser('set', 'media', 'light', 'reduced-motion');
   const params = new URLSearchParams({
-    host: 'world-map', activity: 'hungry-companion', level: 'hungry-companion-8', mode: 'free',
+    host: 'world-map', activity: 'hungry-companion', level: 'reef-hungry-6', mode: 'free',
     stage: '72', destination: 'reef', companion: 'adva', profile: id, profileName: 'QA',
     profileLanguage: 'he', profileCharacter: 'dinosaur', profileEmoji: '🫧',
   });
@@ -105,7 +105,9 @@ try {
   route.progress = {1: 2};
   route.seenVideos = route.unlockedVideos;
   route.stageOrder = TRAIL_STAGES.map(stage => stage.id);
-  [route.stageOrder[1], route.stageOrder[2]] = [3, 2];
+  // Place Bubble Pop at stage 2 and Hungry Companion at stage 3 to exercise both on the route.
+  [route.stageOrder[1], route.stageOrder[2]] = [3, 6];
+  [route.stageOrder[5]] = [2];
   read(`(async () => {
     const saves = window.bubblesSaveClient;
     const key = 'bubble_world_map_profiles_v1';
@@ -164,12 +166,18 @@ try {
   const won = { ...route, currentStage: 3, progress: {1: 2, 2: 3} };
   assert.deepEqual(saved(), won, 'Home at 5/5 must keep the win');
   browser('wait', '.world-stage.is-current.is-selected[data-stage="3"]');
+  assert.equal(read('document.querySelector(".world-stage.is-current").dataset.game'), 'hungry');
+  play('#play-button');
+  complete('hungry');
+  const wonBoth = { ...route, currentStage: 4, progress: {1: 2, 2: 3, 3: 3} };
+  assert.deepEqual(saved(), wonBoth, 'Hungry Companion advances the journey route too');
+  browser('wait', '.world-stage.is-current.is-selected[data-stage="4"]');
   browser('click', '.world-stage[data-stage="2"]');
   play('#play-button');
   complete('bubbles');
   read('bubblesSaveClient.flush().then(()=>true)');
   enter();
-  assert.deepEqual(saved(), won);
+  assert.deepEqual(saved(), wonBoth);
   checkNarrowPicnic();
   assert.equal(browser('errors').trim(), '');
   console.log('PASS: six games, both companion finales, no Free Play or exit progress, saved stars and order after reload.');

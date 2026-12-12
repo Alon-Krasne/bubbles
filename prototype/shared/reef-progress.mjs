@@ -1,6 +1,8 @@
 import { FOREST_MILESTONES, getRouteKey } from './destinations.mjs';
+import { createJourneyOrder } from './journey-order.mjs';
 import { REEF_STAGES, REEF_STORIES, getReefStage } from './reef-map.mjs';
 import { createTrackProgress } from './track-progress.mjs';
+import { REEF_JOURNEY_STAGES } from './trail-catalog.mjs';
 
 export function readReefRoute(profile, storage) {
   return JSON.parse(storage.getItem(getRouteKey(profile.id, 'reef', profile.learningLanguage)));
@@ -17,6 +19,7 @@ export function isReefUnlocked(profile, storage) {
 function createReefProgress(stageId) {
   return {
     ...createTrackProgress(stageId, REEF_STAGES.length),
+    stageOrder: createJourneyOrder(REEF_JOURNEY_STAGES),
     unlocked: true,
     unlockedVideos: REEF_STORIES.filter(story => story.after === null || story.after < stageId).map(story => story.id),
     seenVideos: [],
@@ -27,7 +30,12 @@ function createReefProgress(stageId) {
 export function openReefRoute(profile, storage) {
   if (!isReefUnlocked(profile, storage)) throw new Error('Reef world is locked until Forest stage 36 is completed');
   const saved = readReefRoute(profile, storage);
-  if (saved) return saved;
+  if (saved) {
+    if (saved.stageOrder) return saved;
+    const updated = { ...saved, stageOrder: createJourneyOrder(REEF_JOURNEY_STAGES) };
+    storage.setItem(getRouteKey(profile.id, 'reef', profile.learningLanguage), JSON.stringify(updated));
+    return updated;
+  }
   const route = createReefProgress(1);
   storage.setItem(getRouteKey(profile.id, 'reef', profile.learningLanguage), JSON.stringify(route));
   return route;
@@ -36,7 +44,9 @@ export function openReefRoute(profile, storage) {
 export function setReefNextStage(profile, progress, storage) {
   if (!isReefUnlocked(profile, storage)) throw new Error('Reef world is locked until Forest stage 36 is completed');
   const saved = readReefRoute(profile, storage);
-  const route = { ...createReefProgress(progress.currentStage), ...progress };
+  const stageOrder = progress.stageOrder
+    ?? (progress.currentStage === 1 ? createJourneyOrder(REEF_JOURNEY_STAGES) : saved?.stageOrder ?? createJourneyOrder(REEF_JOURNEY_STAGES));
+  const route = { ...createReefProgress(progress.currentStage), ...progress, stageOrder };
   if (saved) route.unlockedVideos = [...new Set([...route.unlockedVideos, ...saved.unlockedVideos])];
   route.seenVideos = [...route.unlockedVideos];
   storage.setItem(getRouteKey(profile.id, 'reef', profile.learningLanguage), JSON.stringify(route));

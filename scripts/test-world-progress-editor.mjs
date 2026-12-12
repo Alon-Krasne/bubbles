@@ -70,6 +70,18 @@ try {
   assert.equal(evaluate("document.querySelector('#track-stage-select').value"), '42');
   select('reef', 72);
   browser('click', '#editor-close');
+  assert.equal(readSave(reefKey).stageOrder.length, 36, 'Reef has a shuffled 36-stage order');
+  evaluate(`(async () => {
+    const { REEF_JOURNEY_STAGES } = await import('/prototype/shared/trail-catalog.mjs');
+    const reef = JSON.parse(window.bubblesSaveClient.getItem(${JSON.stringify(reefKey)}));
+    reef.stageOrder = REEF_JOURNEY_STAGES.map(stage => stage.id);
+    window.bubblesSaveClient.setItem(${JSON.stringify(reefKey)}, JSON.stringify(reef));
+    await window.bubblesSaveClient.flush();
+    return true;
+  })()`);
+  browser('reload');
+  browser('wait', profileChoice);
+  browser('click', profileChoice);
   assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '72');
   assert.equal(browser('is', 'enabled', '.world-stage[data-stage="72"]').trim(), 'true');
 

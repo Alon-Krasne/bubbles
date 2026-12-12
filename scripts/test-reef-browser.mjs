@@ -156,11 +156,23 @@ try {
   playToEnd();
   browser('wait', '--fn', "document.querySelector('#forest-milestone-video').ended");
   assert.deepEqual(readReef().seenVideos, ['bridge-forest-reef', 'reef-video-01']);
+  assert.equal(readReef().stageOrder.length, 36, 'Reef generates a shuffled 36-stage order on unlock');
   browser('click', '#forest-milestone-play-btn');
   browser('wait', '--fn', "document.querySelector('#forest-milestone-dialog').hidden");
 
   const forestBefore = evaluate(`window.bubblesSaveClient.getItem('forest-route-${profileId}-en')`);
   assert.equal(JSON.parse(forestBefore).seenVideos.includes('forest-video-08'), false);
+  evaluate(`(async () => {
+    const { REEF_JOURNEY_STAGES } = await import('/prototype/shared/trail-catalog.mjs');
+    const reefKey = 'reef-route-${profileId}-en';
+    const reef = JSON.parse(window.bubblesSaveClient.getItem(reefKey));
+    reef.stageOrder = REEF_JOURNEY_STAGES.map(stage => stage.id);
+    window.bubblesSaveClient.setItem(reefKey, JSON.stringify(reef));
+    await window.bubblesSaveClient.flush();
+    return true;
+  })()`);
+  browser('reload');
+  enterJourney();
   browser('click', '#forest-stories-button');
   browser('select', '#forest-story-select', 'forest-video-08');
   assert.equal(storyId(), 'forest-video-08', 'Earlier stories remain available in the journey album');
@@ -245,11 +257,16 @@ try {
   evaluate(`(async () => {
     const saves = window.bubblesSaveClient;
     const { markReefStorySeen, completeReefStage } = await import('/prototype/shared/reef-progress.mjs');
+    const { REEF_JOURNEY_STAGES } = await import('/prototype/shared/trail-catalog.mjs');
     const forest = JSON.parse(saves.getItem('forest-route-${profileId}-en'));
     saves.setItem('forest-route-${profileId}-he', JSON.stringify({ ...forest, seenVideos: forest.unlockedVideos }));
     const profile = { id: '${profileId}', learningLanguage: 'he' };
     for (const story of ['bridge-forest-reef', 'reef-video-01']) markReefStorySeen(profile, story, saves);
     for (const stage of [1, 2]) completeReefStage(profile, stage, 3, saves);
+    const heReef = JSON.parse(saves.getItem('reef-route-${profileId}-he'));
+    if (!Array.isArray(heReef.stageOrder) || heReef.stageOrder.length !== 36) throw new Error('Expected shuffled Hebrew Reef stageOrder');
+    heReef.stageOrder = REEF_JOURNEY_STAGES.map(stage => stage.id);
+    saves.setItem('reef-route-${profileId}-he', JSON.stringify(heReef));
     await saves.flush();
     return true;
   })()`);

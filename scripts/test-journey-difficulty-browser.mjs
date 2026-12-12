@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { REEF_JOURNEY_STAGES, TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
 import { VOCABULARY } from '../prototype/shared/vocabulary-catalog.mjs';
-import { playableStage } from '../prototype/shared/companion-games.mjs';
 
 const browser = (...args) => execFileSync('agent-browser', ['--session', 'journey-difficulty', ...args], { encoding: 'utf8', timeout: 35_000 });
 const evaluate = code => JSON.parse(browser('eval', code));
@@ -13,13 +12,13 @@ const profileId = `difficulty-qa-${Date.now()}`;
 const grades = new Map(VOCABULARY.map(word => [word.id, word.difficulty]));
 const memoryWords = () => evaluate("[...new Set([...document.querySelectorAll('.memory-card')].map(card => card.dataset.wordId))]");
 const openStage = (id, language = 'en') => {
-  const stage = playableStage([...TRAIL_STAGES, ...REEF_JOURNEY_STAGES].find(item => item.id === id));
+  const stage = [...TRAIL_STAGES, ...REEF_JOURNEY_STAGES].find(item => item.id === id);
   const params = new URLSearchParams({
     host: 'world-map', activity: stage.activity, level: stage.level, stage: String(id),
     profile: profileId, profileName: 'Difficulty', profileEmoji: '🌸', profileCharacter: 'princess',
     profileLanguage: language, destination: id > 36 ? 'reef' : 'forest',
   });
-  if (stage.game === 'bubbles') params.set('companion', 'nevet');
+  if (stage.game === 'bubbles' || stage.game === 'hungry') params.set('companion', 'nevet');
   browser('open', `${origin}/index.html?${params}`);
 };
 

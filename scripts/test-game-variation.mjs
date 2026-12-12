@@ -39,19 +39,4 @@ for (const level of GAME_LEVELS.reveal) {
   assert.notDeepEqual(first.selection, second.selection, 'Reveal replays draw different words');
 }
 assert.equal(MAGIC_HOUSE_REQUEST_LAYOUTS.length, 10, 'the room must offer more than the two original fixed arrangements');
-for (const level of GAME_LEVELS.house) {
-  let previousIds = null;
-  const sets = new Set();
-  for (let seed=1; seed<=100; seed++) {
-    let value=seed;
-    const random = () => ((value = (Math.imul(value, 1664525) + 1013904223) >>> 0) / 2 ** 32);
-    const selected = selectVariedRequestIds({ requestIds:level.requestIds, requestLayouts:MAGIC_HOUSE_REQUEST_LAYOUTS,
-      count:level.requestCount, previousIds, random });
-    const objects = selected.flatMap(id => MAGIC_HOUSE_REQUESTS.find(request=>request.id===id).targets.map(target=>target.objectId));
-    assert.equal(new Set(objects).size, objects.length, 'room requests must never reuse an already placed object');
-    sets.add([...selected].sort().join(','));
-    previousIds=selected;
-  }
-  assert.ok(sets.size>2, `${level.id} must draw more than two room combinations`);
-}
 console.log('PASS: randomized tracing sessions grow to three longer words; Reveal draws varied word sets.');

@@ -44,6 +44,8 @@ const GAME_DEFINITIONS = Object.freeze({
   reveal: Object.freeze({ activity: 'magic-reveal', entry: '../index.html', label: 'התמונה הקסומה' }),
   memory: Object.freeze({ activity: 'memory-garden', entry: '../index.html', label: 'גן מילים' }),
   shop: Object.freeze({ activity: 'listening-shop', entry: '../index.html', label: 'החנות הקטנה' }),
+  bubbles: Object.freeze({ activity: 'bubble-pop', entry: '../index.html', label: 'בועות הקסם' }),
+  hungry: Object.freeze({ activity: 'hungry-companion', entry: '../index.html', label: 'חבר רעב' }),
   house: Object.freeze({ activity: 'magic-house', entry: './magic-house.html', label: 'הבית הקסום' }),
 });
 
@@ -319,7 +321,7 @@ export function validateTrailCatalog({ vocabularyIds, magicRequestIds }) {
   };
 }
 
-export function validateGeneratedTrail({ vocabularyIds, magicRequestIds }) {
+export function validateGeneratedTrail({ vocabularyIds }) {
   const expectedIds = Array.from({ length: GENERATED_TRAIL_STAGES.length }, (_, index) => index + 1);
   const actualIds = GENERATED_TRAIL_STAGES.map((stage) => stage.id);
   if (actualIds.some((id, index) => id !== expectedIds[index])) {
@@ -349,14 +351,6 @@ export function validateGeneratedTrail({ vocabularyIds, magicRequestIds }) {
     for (const wordId of level.wordPool) {
       if (!vocabularyIds.has(wordId)) {
         throw new Error(`Generated Memory level ${level.id} references unknown word ${wordId}`);
-      }
-    }
-  }
-
-  for (const level of GENERATED_GAME_LEVELS.house) {
-    for (const requestId of level.requestIds) {
-      if (!magicRequestIds.has(requestId)) {
-        throw new Error(`Generated Magic House level ${level.id} references unknown request ${requestId}`);
       }
     }
   }

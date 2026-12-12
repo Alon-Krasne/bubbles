@@ -22,21 +22,28 @@ export const MAGIC_REQUEST_TARGET_IDS = Object.freeze(Object.fromEntries(
 
 export const TRAIL_GAME_SEQUENCE = Object.freeze([
   // Chapter 1 (stages 1-6)
-  'memory', 'shop', 'house', 'reveal', 'painter', 'shop',
+  'memory', 'shop', 'bubbles', 'reveal', 'painter', 'hungry',
   // Chapter 2 (stages 7-12)
-  'house', 'reveal', 'memory', 'painter', 'house', 'shop',
+  'reveal', 'hungry', 'memory', 'painter', 'bubbles', 'shop',
   // Chapter 3 (stages 13-18)
-  'memory', 'memory', 'reveal', 'shop', 'painter', 'house',
+  'bubbles', 'memory', 'reveal', 'shop', 'painter', 'hungry',
   // Chapter 4 (stages 19-24)
-  'reveal', 'reveal', 'memory', 'house', 'painter', 'shop',
+  'reveal', 'hungry', 'memory', 'bubbles', 'painter', 'shop',
   // Chapter 5 (stages 25-30)
-  'shop', 'memory', 'reveal', 'house', 'painter', 'house',
+  'memory', 'shop', 'reveal', 'hungry', 'painter', 'bubbles',
   // Chapter 6 (stages 31-36)
-  'reveal', 'shop', 'memory', 'house', 'shop', 'painter',
+  'reveal', 'shop', 'memory', 'bubbles', 'hungry', 'painter',
 ]);
 export const STAGES_PER_CHAPTER = 6;
 const RANK_BY_CHAPTER = Object.freeze([1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8]);
-const LEVEL_ID_PREFIX = Object.freeze({ memory: 'trail-memory', shop: 'trail-shop', house: 'trail-house', reveal: 'trail-reveal', painter: 'trail-painter' });
+const LEVEL_ID_PREFIX = Object.freeze({
+  memory: 'trail-memory',
+  shop: 'trail-shop',
+  bubbles: 'trail-bubbles',
+  hungry: 'trail-hungry',
+  reveal: 'trail-reveal',
+  painter: 'trail-painter',
+});
 
 const LEVEL_DIFFICULTY_BY_RANK = Object.freeze({ 1: 'easy', 2: 'medium', 3: 'medium', 4: 'hard', 5: 'hard' });
 const SHOP_MODE_BY_RANK = Object.freeze({ 1: 'single', 2: 'single', 3: 'quantity', 4: 'color', 5: 'double' });
@@ -286,6 +293,16 @@ export function createPainterLevelRecipe({ levelId, rank, title }) {
     wordCount: rank >= 6 ? rank - 2 : Math.ceil(rank / 2), wordPool: PAINTER_WORD_IDS });
 }
 
+export function createCompanionLevelRecipe({ levelId, rank, title, activity }) {
+  return freezeLevel({
+    id: levelId,
+    title,
+    difficultyRank: rank,
+    activity,
+    choiceCount: rank <= 2 ? 3 : rank <= 4 ? 4 : 5,
+  });
+}
+
 export function createRevealLevelRecipe({ levelId, rank, title, categories, index, offset }) {
   const count = rank <= 5 ? Math.min(5, 2 + rank) : rank;
   const words = poolForCategories(index, categories, count + 4, offset);
@@ -420,11 +437,11 @@ function buildRoutePoints(totalStages) {
   return points;
 }
 
-export function generateTrail({ vocabulary = VOCABULARY, magicRequests = MAGIC_HOUSE_REQUESTS } = {}) {
+export function generateTrail({ vocabulary = VOCABULARY } = {}) {
   const index = buildVocabularyIndex(vocabulary);
-  const levels = { memory: [], shop: [], house: [], reveal: [], painter: [] };
+  const levels = { memory: [], shop: [], bubbles: [], hungry: [], reveal: [], painter: [] };
   const stages = [];
-  const appearanceCount = { memory: 0, shop: 0, house: 0, reveal: 0, painter: 0 };
+  const appearanceCount = { memory: 0, shop: 0, bubbles: 0, hungry: 0, reveal: 0, painter: 0 };
   const totalStages = TRAIL_CHAPTERS.length * STAGES_PER_CHAPTER;
   const routePoints = buildRoutePoints(totalStages);
 
@@ -443,8 +460,10 @@ export function generateTrail({ vocabulary = VOCABULARY, magicRequests = MAGIC_H
       level = createMemoryLevelRecipe(recipe);
     } else if (game === 'shop') {
       level = createShopLevelRecipe({ ...recipe, vocabulary });
-    } else if (game === 'house') {
-      level = createMagicHouseLevelRecipe({ ...recipe, magicRequests });
+    } else if (game === 'bubbles') {
+      level = createCompanionLevelRecipe({ ...recipe, activity: 'bubble-pop' });
+    } else if (game === 'hungry') {
+      level = createCompanionLevelRecipe({ ...recipe, activity: 'hungry-companion' });
     } else if (game === 'painter') {
       level = createPainterLevelRecipe(recipe);
     } else {

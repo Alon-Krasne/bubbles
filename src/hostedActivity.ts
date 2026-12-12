@@ -3,9 +3,16 @@ import { FOREST_CHARACTERS } from '../prototype/shared/destinations.mjs';
 
 export const ACTIVITY_MESSAGE_VERSION = 1;
 
-const gameByActivity = { 'memory-garden': 'memory', 'listening-shop': 'shop', 'magic-reveal': 'reveal', 'magic-painter': 'painter' } as const;
+const gameByActivity = {
+  'memory-garden': 'memory',
+  'listening-shop': 'shop',
+  'magic-reveal': 'reveal',
+  'magic-painter': 'painter',
+  'bubble-pop': 'bubbles',
+  'hungry-companion': 'hungry',
+} as const;
 type CompanionActivity = 'bubble-pop' | 'hungry-companion';
-export type HostedActivityId = keyof typeof gameByActivity | CompanionActivity;
+export type HostedActivityId = keyof typeof gameByActivity;
 export type ProfileLanguage = 'en' | 'he';
 export type ProfileCharacter = 'princess' | 'dinosaur' | 'puppy' | 'unicorn';
 
@@ -81,21 +88,19 @@ export function readHostedActivityContext(): HostedActivityContext | null {
     throw new Error('Invalid hosted activity context');
   }
 
+  const game = gameByActivity[activityId as HostedActivityId];
+  const level = game ? levels[game].find((candidate: { id: string }) => candidate.id === levelId) : null;
+  if (!game || !level || level.difficultyRank !== slot.difficultyRank) {
+    throw new Error('Invalid hosted activity context');
+  }
+
   let companionGame: HostedActivityContext['companionGame'] = null;
   if (activityId === 'bubble-pop' || activityId === 'hungry-companion') {
     const companion = params.get('companion');
-    if (!companion || !Object.keys(FOREST_CHARACTERS).includes(companion)
-      || levelId !== `${activityId}-${slot.difficultyRank}`
-      || (!freePlay && (activityId !== 'bubble-pop' || (destination === 'reef' && slot.game !== 'house')))) {
+    if (!companion || !Object.keys(FOREST_CHARACTERS).includes(companion)) {
       throw new Error('Invalid companion activity context');
     }
-    companionGame = { activity: activityId, companion, rank: slot.difficultyRank };
-  } else {
-    const game = gameByActivity[activityId as keyof typeof gameByActivity];
-    if (!Object.keys(gameByActivity).includes(activityId) || !levels[game].some(level => level.id === levelId)
-      || (destination === 'reef' && (slot.level !== levelId || slot.activity !== activityId))) {
-      throw new Error('Invalid hosted activity context');
-    }
+    companionGame = { activity: activityId, companion, rank: level.difficultyRank };
   }
   return {
     companionGame,

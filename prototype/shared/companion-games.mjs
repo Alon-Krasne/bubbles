@@ -3,31 +3,11 @@ import { VOCABULARY } from './vocabulary-catalog.mjs';
 import { drawVocabularyRound } from './vocabulary-deck.mjs';
 import { getVocabularyPool } from './vocabulary-progression.mjs';
 
-const games = {
-  bubbles: { activity: 'bubble-pop', title: 'בועות הקסם', gameLabel: 'בועות הקסם', description: 'מקשיבים ומפוצצים את הבועה הנכונה' },
-  hungry: { activity: 'hungry-companion', title: 'חבר רעב', gameLabel: 'חבר רעב', description: 'מה החבר רוצה לאכול?' },
-};
-
-export function companionStage(slot, game) {
-  const definition = games[game];
-  return {
-    ...slot, ...definition, game, entry: '../index.html',
-    level: definition.activity + '-' + slot.difficultyRank,
-  };
-}
-
-export function playableStage(slot) {
-  return slot.game === 'house' ? companionStage(slot, 'bubbles') : slot;
-}
-
 export function freePlayStages(stages, current) {
   const byDistance = stages.filter(slot => slot.difficultyRank === current.difficultyRank)
     .sort((a, b) => Math.abs(a.id - current.id) - Math.abs(b.id - current.id));
-  return [
-    companionStage(current, 'bubbles'),
-    companionStage(current, 'hungry'),
-    ...['painter', 'shop', 'memory', 'reveal'].map(game => byDistance.find(slot => slot.game === game)),
-  ];
+  return ['bubbles', 'hungry', 'painter', 'shop', 'memory', 'reveal']
+    .map(game => byDistance.find(slot => slot.game === game));
 }
 
 export const ROUND_LENGTH = 5;
