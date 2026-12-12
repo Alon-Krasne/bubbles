@@ -11,9 +11,9 @@ const firstFive = [5, 1, 2, 3, 4];
 const testOrder = [...firstFive, ...TRAIL_STAGES.map(stage => stage.id).filter(id => !firstFive.includes(id))];
 const playedActivities = new Set();
 try {
-  browser('open',url);browser('wait','.gate-profile-choice');browser('click','.gate-profile-choice[data-profile="lotem"]');browser('wait','#destination-card-forest');
+  browser('open',url);browser('wait','.gate-profile-choice');
   evaluate(`(async()=>{const s=window.bubblesSaveClient;for(const k of s.keys())if(k.includes('forest-lotem-en'))s.removeItem(k);s.setItem('forest-route-lotem-en',JSON.stringify({currentStage:1,progress:{},character:null,stageOrder:${JSON.stringify(testOrder)},unlockedVideos:['forest-video-01'],seenVideos:[],contentVersion:2}));localStorage.setItem('bubble_world_map_profile_v1','lotem');await s.flush();return true;})()`);
-  browser('reload');browser('wait','.gate-profile-choice');browser('click','.gate-profile-choice[data-profile="lotem"]');browser('wait','#destination-card-forest');browser('click','#destination-card-forest');browser('click','[data-character="nevet"]');
+  browser('reload');browser('wait','.gate-profile-choice');browser('click','.gate-profile-choice[data-profile="lotem"]');browser('click','[data-character="nevet"]');
   const journeyOrder=evaluate(`JSON.parse(window.bubblesSaveClient.getItem('forest-route-lotem-en')).stageOrder`);
   const opening=evaluate(`(async()=>{const v=document.querySelector('#forest-milestone-video');await v.play();await new Promise(r=>setTimeout(r,800));v.pause();return {time:v.currentTime,duration:v.duration,error:v.error,lang:document.querySelector('#forest-caption-language').value};})()`);
   assert.ok(opening.time>0);assert.equal(opening.error,null);assert.equal(opening.lang,'en');assert.ok(opening.duration>=24);
@@ -83,7 +83,7 @@ try {
   assert.equal(evaluate(`document.querySelector('#forest-milestone-video').getAttribute('src')`),'./assets/forest/forest-video-01.mp4');
   browser('click','#forest-milestone-play-btn');
   evaluate(`(async()=>{await window.bubblesSaveClient.flush();return true;})()`);
-  browser('reload');browser('wait','.gate-profile-choice');browser('click','.gate-profile-choice[data-profile="lotem"]');browser('wait','#destination-card-forest');browser('click','#destination-card-forest');
+  browser('reload');browser('wait','.gate-profile-choice');browser('click','.gate-profile-choice[data-profile="lotem"]');
   assert.deepEqual(evaluate(`JSON.parse(window.bubblesSaveClient.getItem('forest-route-lotem-en')).stageOrder`),journeyOrder,'the child keeps the same stage order after reloading');
   assert.equal(evaluate(`document.querySelector('#forest-milestone-dialog').hidden`),true);
   assert.equal(evaluate(`document.querySelector('#traveller').dataset.stage`),'6');

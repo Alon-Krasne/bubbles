@@ -11,7 +11,9 @@ const scenes = [
 ];
 try {
   browser('open', `${origin}/prototype/world-map.html`);
-  browser('click', '.profile-gate [data-time-toggle=day]');
+  browser('click', '.gate-profile-edit >> nth=0');
+  browser('click', '#profile-editor [data-time-toggle=day]');
+  browser('click', '#editor-close');
   for (const [name, route, selector, property, ready, asset] of scenes) {
     browser('open', origin + route);
     browser('wait', ready);

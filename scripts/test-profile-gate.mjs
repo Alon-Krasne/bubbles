@@ -9,7 +9,9 @@ try {
   browser('open', `${base}/prototype/world-map.html`);
   browser('wait', '.gate-profile-choice');
   for (const mode of ['day', 'night']) {
-    browser('click', `.profile-gate [data-time-toggle=${mode}]`);
+    browser('click', '.gate-profile-edit >> nth=0');
+    browser('click', `#profile-editor [data-time-toggle=${mode}]`);
+    browser('click', '#editor-close');
     const contrast = evaluate(`(() => {
       const style = getComputedStyle(document.querySelector('#add-profile-button'));
       const rgb = value => value.match(/[\\d.]+/g).map(Number);
@@ -32,10 +34,13 @@ try {
   }
   browser('click','#add-profile-button');
   browser('fill','#profile-name-input','בדיקה');
+  browser('click', 'label:has(input[name="learningLanguage"][value="he"])');
+  assert.equal(browser('errors').trim(), '', 'Changing the language before the profile exists must not error');
   browser('click','.save-profile-button');
   browser('wait','.gate-profile-choice');
   evaluate('window.bubblesSaveClient.flush().then(()=>true)');
   browser('reload'); browser('wait','.gate-profile-choice');
   assert.ok(evaluate(`[...document.querySelectorAll('.gate-profile-choice')].some(button=>button.textContent.includes('בדיקה'))`),'New child survives reload');
+  assert.ok(evaluate(`JSON.parse(window.bubblesSaveClient.getItem('bubble_world_map_profiles_v1')).some(profile=>profile.name==='בדיקה' && profile.learningLanguage==='he')`), 'New profile persists the chosen Hebrew language');
   console.log('PASS: opaque 4.5:1+ add-player button, reachable profiles at four viewports in day/night, and creation persists after reload.');
 } finally { browser('close'); }
