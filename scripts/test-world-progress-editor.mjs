@@ -1,4 +1,5 @@
 // Run against the built app and the temporary local save server.
+import { playBubbleStage } from './play-bubble-stage.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
@@ -74,28 +75,7 @@ try {
 
   browser('click', '#play-button');
   browser('wait', '#activity-overlay.is-visible');
-  browser('wait', '--fn', "document.querySelector('#activity-frame').contentDocument?.querySelector('.object-button')");
-  evaluate(`(async () => {
-    const frame = document.querySelector('#activity-frame');
-    const doc = frame.contentDocument;
-    const { MAGIC_HOUSE_REQUESTS } = await import('/prototype/shared/magic-house-content.mjs');
-    for (let attempt = 0; attempt < 55; attempt++) {
-      if (doc.querySelector('#celebration').classList.contains('is-visible')) {
-        doc.querySelector('#replay-button').click();
-        return true;
-      }
-      const state = JSON.parse(frame.contentWindow.render_game_to_text());
-      const request = MAGIC_HOUSE_REQUESTS.find(item => item.id === state.requestIds[state.completedRequests]);
-      if (request) for (const target of request.targets) {
-        const object = doc.querySelector('.object-button[data-object-id="' + target.objectId + '"]');
-        if (!object || object.disabled) continue;
-        object.click();
-        doc.querySelector('[data-zone="' + target.zoneId + '"]').click();
-      }
-      await new Promise(resolve => setTimeout(resolve, 500));
-    }
-    throw new Error('Reef House did not complete');
-  })()`);
+  playBubbleStage(browser, 'en');
   browser('wait', '#forest-milestone-dialog:not([hidden])');
   assert.match(evaluate("document.querySelector('#forest-milestone-video').src"), /reef-video-09\.mp4$/);
   browser('click', '#forest-milestone-play-btn');

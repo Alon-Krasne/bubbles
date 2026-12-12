@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { REEF_JOURNEY_STAGES, TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
 import { VOCABULARY } from '../prototype/shared/vocabulary-catalog.mjs';
+import { playableStage } from '../prototype/shared/companion-games.mjs';
 
 const browser = (...args) => execFileSync('agent-browser', ['--session', 'journey-difficulty', ...args], { encoding: 'utf8', timeout: 35_000 });
 const evaluate = code => JSON.parse(browser('eval', code));
@@ -12,14 +13,14 @@ const profileId = `difficulty-qa-${Date.now()}`;
 const grades = new Map(VOCABULARY.map(word => [word.id, word.difficulty]));
 const memoryWords = () => evaluate("[...new Set([...document.querySelectorAll('.memory-card')].map(card => card.dataset.wordId))]");
 const openStage = (id, language = 'en') => {
-  const stage = [...TRAIL_STAGES, ...REEF_JOURNEY_STAGES].find(item => item.id === id);
+  const stage = playableStage([...TRAIL_STAGES, ...REEF_JOURNEY_STAGES].find(item => item.id === id));
   const params = new URLSearchParams({
     host: 'world-map', activity: stage.activity, level: stage.level, stage: String(id),
     profile: profileId, profileName: 'Difficulty', profileEmoji: '🌸', profileCharacter: 'princess',
     profileLanguage: language, destination: id > 36 ? 'reef' : 'forest',
   });
-  const path = stage.game === 'house' ? '/prototype/magic-house.html' : '/index.html';
-  browser('open', `${origin}${path}?${params}`);
+  if (stage.game === 'bubbles') params.set('companion', 'nevet');
+  browser('open', `${origin}/index.html?${params}`);
 };
 
 try {
@@ -82,9 +83,13 @@ try {
     browser('wait', '#paint-canvas');
     assert.equal(state().wordCount, 6);
     openStage(72, language);
-    browser('wait', '.object-button');
-    assert.match(state().requestIds[0], /^request-(6|12)$/);
-    assert.equal(browser('get', 'count', '.object-button').trim(), '8');
+    browser('wait', '.pop-choice');
+    const prompt = evaluate('document.querySelector(".friend-listen strong").textContent');
+    const target = VOCABULARY.find(word => word[language === 'en' ? 'english' : 'hebrew'] === prompt);
+    assert.ok(grades.get(target.id)[language] >= 3, 'The final Reef prompt uses advanced vocabulary');
+    assert.equal(browser('get', 'count', '.pop-choice').trim(), '5');
+    browser('click', `.pop-choice[data-item-id="${target.id}"]`);
+    browser('wait', '.pop-balloon');
   }
   assert.equal(browser('errors').trim(), '');
   console.log('PASS: language-graded early/late vocabulary, old deck isolation, playable phone layouts, and late Reef activities in both languages.');
