@@ -1,7 +1,5 @@
 # Magic Brush Painter illustrations
 
-Thirteen vocabulary pictures for the recurring trail activity. Each picture depicts its word directly. Stages automatically draw one, two, or three distinct words according to difficulty, with longer words at higher ranks in the selected learning language. Every completed word reveals its own picture; stars are awarded after the final word. There are no word or case selectors during play. English starts with a capital first letter and lowercase remaining letters (Cat, Panda); Hebrew uses print letters.
-
 - `umbrella.webp`: generated using built-in Codex imagegen on 2026-10-15, adding a fourth long Hebrew word so three-word championship sessions can vary their word sets. Shipped at 768 × 576, WebP quality 84. Prompt: “Use case: illustration-story. Asset type: a vocabulary illustration in a children's letter tracing game. One landscape 4:3 watercolor and gouache illustration of a single large open umbrella with soft pastel mint, coral pink and lavender panels and a curved wooden handle, centered on warm ivory textured watercolor paper. Gentle rainy surroundings with a few subtle blue droplets; dreamy hand-painted children's storybook style, soft edges, playful, calming, uncluttered. The umbrella fills about 70 percent of the canvas, fully visible with generous small margins, immediately recognizable to a four year old. Opaque cream background. No people, no other main objects, no text, letters, numbers, UI, border, or watermark.”
 - `apple.webp`: existing watercolor illustration from the reviewed prototype in PR #46, commit `9b71348` (originally generated using Gemini 3 Pro Image).
 - `cat.webp`, `sun.webp`, `boat.webp`: generated using Codex's built-in imagegen tool on 2026-09-27.
@@ -37,5 +35,3 @@ Letter direction references used during prototype review:
 - https://crane.osu.edu/files/2021/05/ABC_Lessons_V2_Final.pdf (uppercase N and T)
 
 Lowercase paths follow the K-2 verbal letter-formation worksheet linked above. Letter bodies sit below ascenders; p extends below the baseline. Uppercase and lowercase share the same recorded letter names.
-
-Words and Hebrew spellings come from the shared vocabulary catalog. The activity uses committed Google TTS recordings for each word, the start instruction, and the names of all letters in its twelve words in both languages. Chimes are nonverbal feedback. The audio generators derive the active letter list from `painter-content.mjs`, and the content check requires every clip.
