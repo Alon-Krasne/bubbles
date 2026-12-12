@@ -1,4 +1,5 @@
 import { openGallery } from './gallery.js';
+import { freePlayStages, playableStage } from './shared/companion-games.mjs';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -352,13 +353,13 @@ function hasFinishedWorldHandoff(forest, reef) {
 
 function loadJourneyStages() {
   const progress = getRouteProgress();
-  stages = applyJourneyOrder(TRAIL_STAGES, progress.stageOrder);
+  stages = applyJourneyOrder(TRAIL_STAGES, progress.stageOrder).map(playableStage);
   reefProgress = activeDestination === 'forest' && progress.progress[FIRST_REGION_LENGTH] > 0
     ? openReefRoute(getProfile(), saveStorage)
     : null;
   mapWorld = !visitingCompletedForest && progress.character && hasFinishedWorldHandoff(progress, reefProgress)
     ? 'reef' : activeDestination;
-  screenStages = mapWorld === 'reef' ? REEF_JOURNEY_STAGES : stages;
+  screenStages = mapWorld === 'reef' ? REEF_JOURNEY_STAGES.map(playableStage) : stages;
   world.dataset.mapWorld = mapWorld;
   const hash = mapWorld === 'reef' ? '#reef' : '';
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
@@ -1285,14 +1286,55 @@ function confirmProfileDeletion() {
   openGate();
 }
 
+const freePlay = document.getElementById('free-play');
+const freeGames = document.getElementById('free-games');
+function openFreePlay() {
+  closeProfileMenu();
+  const artwork = {
+    bubbles: ['reveal/seaside-bubble-workshop', '🫧'],
+    hungry: ['forest/companion-' + getRouteProgress().character, '🍎'],
+    painter: ['painter/cat', '🎨'],
+    shop: ['shop/sunlit-shop', '🛒'],
+    memory: ['sunlit-garden', '🃏'],
+    reveal: ['reveal/dragon-library', '✨'],
+  };
+  freeGames.replaceChildren(...freePlayStages(screenStages, getCurrentStage()).map(stage => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.dataset.game = stage.game;
+    const picture = document.createElement('img');
+    const [image, icon] = artwork[stage.game];
+    picture.src = './assets/' + image + '.webp';
+    picture.alt = '';
+    const badge = document.createElement('i');
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = icon;
+    const name = document.createElement('span');
+    name.textContent = stage.gameLabel;
+    card.append(picture, badge, name);
+    card.onclick = () => {
+      freePlay.close();
+      launchActivity(stage, true);
+    };
+    return card;
+  }));
+  freePlay.showModal();
+}
+document.getElementById('free-play-button').onclick = openFreePlay;
+document.getElementById('free-close').onclick = () => freePlay.close();
+
 function launchSelectedStage() {
   if (!selectedStage || !canPlayStage(selectedStage)) {
     return;
   }
 
-  const stage = selectedStage;
+  launchActivity(selectedStage, false);
+}
+
+function launchActivity(stage, practice) {
   const profile = getProfile();
   activeLaunch = {
+    practice,
     stageId: stage.id,
     activityId: stage.activity,
     levelId: stage.level,
@@ -1306,7 +1348,7 @@ function launchSelectedStage() {
   const launch = activeLaunch;
   setWorldInteractionLocked(true);
   setJourneyCharacter(launchCharacter, profile, launch.destination);
-  document.getElementById('launch-title').textContent = stage.title;
+  document.getElementById('launch-title').textContent = practice ? stage.gameLabel : stage.title;
   launchOverlay.classList.add('is-visible');
   launchOverlay.setAttribute('aria-hidden', 'false');
 
@@ -1333,6 +1375,10 @@ function loadActivity(launch, entry) {
     profileCharacter: launch.profileCharacter,
     destination: launch.destination,
   });
+  if (launch.practice) params.set('mode', 'free');
+  if (launch.activityId === 'bubble-pop' || launch.activityId === 'hungry-companion') {
+    params.set('companion', getRouteProgress().character);
+  }
   launchStartedAt = performance.now();
   activityFrame.src = `${entry}?${params}`;
 }
@@ -1479,6 +1525,12 @@ function handleActivityMessage(event) {
     && message.profileId === activeLaunch.profileId;
   if (!matchesLaunch) {
     throw new Error('Activity result does not match the active world-map stage');
+  }
+
+  if (activeLaunch.practice && (message.type === 'bubbles.activity.exit' || message.type === 'bubbles.activity.complete')) {
+    closeActivity();
+    openFreePlay();
+    return;
   }
 
   if (message.type === 'bubbles.activity.exit') {
@@ -1643,6 +1695,7 @@ document.addEventListener('keydown', (event) => {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
   if (event.key === 'Escape') {
+    if (freePlay.open) return;
     if (!forestMilestoneDialog.hidden) {
       closeForestMilestone();
       return;

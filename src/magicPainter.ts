@@ -24,6 +24,7 @@ export function openMagicPainter(context: HostedActivityContext, session: Hosted
     playRecordedSequence(sources);
   };
   mountPainter(root, {
+    freePlay: context.freePlay,
     wordIds: round.selection,
     language,
     speakWord: (wordId: string) => playNow([wordRecording(wordId)]),

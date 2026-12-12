@@ -3,8 +3,9 @@ import { pictureReactions } from './pictureReactions.mjs';
 import { calculateMasteryStars, formatStarRating } from '../prototype/shared/activity-scoring.mjs';
 
 // Promoted from the reviewed Magic Brush Painter prototype (9b71348).
-export function mountPainter(root, { wordIds, language, speakWord, speakGuidance, speakLetter, onExit, onComplete }) {
+export function mountPainter(root, { wordIds, language, freePlay, speakWord, speakGuidance, speakLetter, onExit, onComplete }) {
 const get = id => root.querySelector('#' + id);
+if (freePlay) get('painter-back').textContent = '← למשחקים';
 let disposed = false;
 const timers = new Set();
 const frames = new Set();
@@ -608,7 +609,8 @@ function onCompleteWord() {
   get('paint-badge').textContent = `הושלם! ✨`;
   const isLastWord = wordIndex === wordIds.length - 1;
   get('celebrate-text').textContent = isLastWord ? 'כל הציורים התעוררו לחיים!' : 'עוד ציור מחכה למכחול הקסם שלכם!';
-  get('painter-finish').textContent = isLastWord ? 'ממשיכים במסע ←' : 'לציור הבא ←';
+  const finishText = freePlay ? 'לעוד משחק ←' : 'ממשיכים במסע ←';
+  get('painter-finish').textContent = isLastWord ? finishText : 'לציור הבא ←';
   get('painter-stars').textContent = isLastWord
     ? formatStarRating(calculateMasteryStars({ mistakes, challengeSize: totalStrokes })) : '';
   setCompletionModal(true);

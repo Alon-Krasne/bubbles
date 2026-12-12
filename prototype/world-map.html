@@ -42,6 +42,7 @@
         </div>
 
         <div class="world-actions">
+          <button id="free-play-button" class="destinations-nav-button" type="button">משחק חופשי 🎮</button>
           <button id="gallery-button" class="destinations-nav-button" type="button">הגלריה שלי 🖼️</button>
           <button id="forest-stories-button" class="destinations-nav-button" type="button" hidden>סיפורי המסע ▶</button>
           <div class="star-total" aria-label="8 מתוך 45 כוכבים">
@@ -131,6 +132,12 @@
       </section>
     </div>
   </main>
+
+  <dialog id="free-play" aria-labelledby="free-title">
+    <button id="free-close" type="button" aria-label="חזרה למפה">×</button>
+    <h2 id="free-title">במה נשחק?</h2>
+    <div id="free-games"></div>
+  </dialog>
 
   <section class="profile-gate" id="profile-gate" aria-label="בחירת ילד או ילדה" hidden>
     <div class="gate-sky" aria-hidden="true">

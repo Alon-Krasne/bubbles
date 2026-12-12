@@ -28,6 +28,7 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
   const root = document.getElementById('magic-reveal-screen')!;
   root.innerHTML = `<header class="reveal-header"><button id="reveal-back" type="button">← למפה</button><div><small>מגלים אותיות, מגלים קסם</small><h1>התמונה הקסומה</h1></div><button id="reveal-hint" class="magic-hint-button" type="button">💡 רמז</button></header><main class="reveal-stage"><div class="reveal-picture"><img id="reveal-image" alt="נוף קסום שמתגלה עם כל אות"><div class="reveal-curtain" aria-hidden="true">${Array.from({length:12},()=>'<span>✦</span>').join('')}</div></div><section class="reveal-puzzle"><p class="reveal-clue"><span id="reveal-clue-picture" aria-hidden="true"></span><button id="reveal-sound" type="button" aria-label="האזינו למילה">🔊 האזינו</button></p><div id="reveal-word" aria-label="אותיות המילה"></div><p id="reveal-message" role="status">בחרו אות וגלו מה מסתתר בתמונה.</p><div id="reveal-keyboard" aria-label="בחירת אות"></div><button id="reveal-next" type="button" hidden>עוד תמונה קסומה ←</button><small id="reveal-progress"></small></section></main>`;
   const $ = <T extends HTMLElement>(id:string) => document.getElementById(id) as T;
+  if (context.freePlay) $('reveal-back').textContent = '← למשחקים';
   const currentWord = () => VOCAB_WORDS.find(w=>w.id===wordIds[progress.round])!;
   const target = () => context.profileLanguage === 'en' ? currentWord().english.toUpperCase() : currentWord().hebrew;
   const curtain = root.querySelector<HTMLElement>('.reveal-curtain')!;
@@ -83,7 +84,8 @@ export function openMagicReveal(context: HostedActivityContext, session: HostedA
     $('reveal-keyboard').replaceChildren(...choices.map(letter=>{const button=document.createElement('button');button.type='button';button.textContent=letter;button.dataset.letter=letter;button.disabled=state.complete||progress.guesses.includes(letter);button.onclick=()=>guess(letter);return button;}));
     $<HTMLButtonElement>('reveal-hint').disabled=state.complete;
     $('reveal-next').hidden=!state.complete;
-    $('reveal-next').textContent=progress.round === wordIds.length - 1 ? 'כל הכבוד! ממשיכים במסע ←' : 'למילה הבאה ←';
+    const finishText = context.freePlay ? 'לעוד משחק ←' : 'כל הכבוד! ממשיכים במסע ←';
+    $('reveal-next').textContent=progress.round === wordIds.length - 1 ? finishText : 'למילה הבאה ←';
     $('reveal-progress').textContent=`מילה ${progress.round + 1} מתוך ${wordIds.length}`;
     if(state.complete) $('reveal-message').textContent='כל הכבוד! התמונה נוספה לגלריה שלכם ✨';
   }

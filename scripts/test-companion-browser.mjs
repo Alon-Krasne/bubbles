@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createForestProgress } from '../prototype/shared/destinations.mjs';
+import { TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
+import { VOCABULARY } from '../prototype/shared/vocabulary-catalog.mjs';
+
+const id = 'picnic-' + Date.now();
+const browser = (...args) => execFileSync('agent-browser', ['--session', id, ...args], { encoding: 'utf8', timeout: 35000 });
+const read = code => JSON.parse(browser('eval', code));
+const wait = test => browser('wait', '--fn', test);
+const frame = 'document.querySelector("#activity-frame").contentDocument';
+const game = code => read(`(() => { const d = ${frame}; ${code} })()`);
+const routeKey = 'forest-route-' + id + '-en';
+const saved = () => read(`JSON.parse(bubblesSaveClient.getItem('${routeKey}'))`);
+const enter = () => {
+  browser('reload');
+  browser('click', '.gate-profile-choice[data-profile="' + id + '"]');
+  browser('wait', '.world-stage.is-current');
+};
+const play = selector => {
+  browser('click', selector);
+  browser('wait', '#activity-overlay.is-visible');
+};
+
+function complete(activity) {
+  const hungry = activity === 'hungry';
+  for (let turn = 0; turn < 5; turn++) {
+    wait(`${frame}.querySelector('.friend-listen:not(:disabled)') !== null`);
+    const word = game('return d.querySelector(".friend-listen strong").textContent');
+    const target = VOCABULARY.find(w => w.english === word).id;
+    const selector = '[data-item-id="' + target + '"]';
+    if (turn === 0) {
+      wait(`${frame}.querySelector('#recorded-speech')?.readyState >= 2`);
+      assert.ok(game(`return d.querySelector('audio').src.includes('/${target}-')`));
+      game(`d.querySelector('[data-item-id]:not(${selector})').click(); return true`);
+      assert.equal(game('return d.querySelector(".friend-progress").textContent'), '0 / 5');
+    }
+    game(`const button = d.querySelector('${selector}'); button.click(); button.click(); return true`);
+    assert.equal(game('return d.querySelector(".friend-progress").textContent'), (turn + 1) + ' / 5');
+    if (hungry) assert.ok(game('return d.querySelector(".hungry-picnic").classList.contains("is-chewing")'));
+    else assert.equal(game('return d.querySelectorAll(".pop-balloon").length'), turn + 1);
+  }
+  wait(`${frame}.querySelector('dialog[open]') !== null`);
+  assert.equal(game('return d.querySelector(".friend-stars").textContent'), '★★★');
+  game('d.querySelector(".friend-finish button").click(); return true');
+  wait('!document.querySelector("#activity-overlay").classList.contains("is-visible")');
+}
+
+function checkNarrowPicnic() {
+  browser('set', 'viewport', '320', '568');
+  browser('set', 'media', 'light', 'reduced-motion');
+  const params = new URLSearchParams({
+    host: 'world-map', activity: 'hungry-companion', level: 'hungry-companion-8', mode: 'free',
+    stage: '72', destination: 'reef', companion: 'adva', profile: id, profileName: 'QA',
+    profileLanguage: 'he', profileCharacter: 'dinosaur', profileEmoji: '🫧',
+  });
+  browser('open', 'http://127.0.0.1:8788/index.html?' + params);
+  browser('wait', '.hungry-plate');
+  const plates = read(`[...document.querySelectorAll('.hungry-plate')].map(button => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return { x, y, width, height, word: button.getAttribute('aria-label') };
+  })`);
+  assert.equal(plates.length, 5);
+  for (const p of plates) {
+    assert.ok(p.x >= 0 && p.x + p.width <= 320 && p.y >= 0 && p.y + p.height <= 568);
+    assert.ok(p.width >= 44 && p.height >= 44);
+  }
+  const word = read('document.querySelector(".friend-listen strong").textContent');
+  const plate = plates.find(p => p.word === word);
+  const mouth = read('document.querySelector(".hungry-mouth").getBoundingClientRect().toJSON()');
+  const move = rect => browser('mouse', 'move', String(Math.round(rect.x + rect.width / 2)), String(Math.round(rect.y + rect.height / 2)));
+  move(plate);
+  browser('mouse', 'down');
+  move(mouth);
+  browser('mouse', 'up');
+  assert.equal(read('document.querySelector(".friend-progress").textContent'), '1 / 5');
+  assert.equal(read('document.querySelector(".friend-scene").getAnimations({subtree:true}).length'), 0);
+}
+
+try {
+  browser('set', 'viewport', '390', '844');
+  browser('open', 'http://127.0.0.1:8788/');
+  browser('wait', '.gate-profile-choice');
+  const route = createForestProgress('zohar');
+  route.currentStage = 2;
+  route.progress = {1: 2};
+  route.seenVideos = route.unlockedVideos;
+  route.stageOrder = TRAIL_STAGES.map(stage => stage.id);
+  [route.stageOrder[1], route.stageOrder[2]] = [3, 2];
+  read(`(async () => {
+    const saves = window.bubblesSaveClient;
+    const key = 'bubble_world_map_profiles_v1';
+    const profiles = JSON.parse(saves.getItem(key));
+    profiles.push({id:'${id}',name:'QA',character:'puppy',learningLanguage:'en'});
+    saves.setItem(key, JSON.stringify(profiles));
+    saves.setItem('${routeKey}', JSON.stringify(${JSON.stringify(route)}));
+    await saves.flush();
+    return true;
+  })()`);
+  enter();
+  assert.equal(read('document.querySelector(".world-stage.is-current").dataset.game'), 'bubbles');
+  browser('click', '#free-play-button');
+  assert.equal(read('document.querySelectorAll("#free-games button").length'), 6);
+  for (const [name, back] of [['painter','#painter-back'],['memory','#memory-back-btn'],['shop','#shop-level-list-btn'],['reveal','#reveal-back']]) {
+    play('#free-games [data-game=' + name + ']');
+    game(`d.querySelector('${back}').click(); return true`);
+    browser('wait', '#free-play[open]');
+  }
+  play('#free-games [data-game=hungry]');
+  assert.ok(game('return d.querySelector(".hungry-body img").src.endsWith("companion-zohar.webp")'));
+  complete('hungry');
+  browser('wait', '#free-play[open]');
+  assert.deepEqual(saved(), route);
+  play('#free-games [data-game=bubbles]');
+  complete('bubbles');
+  browser('wait', '#free-play[open]');
+  assert.deepEqual(saved(), route);
+  browser('click', '#free-close');
+  play('#play-button');
+  game('d.querySelector(".friend-back").click(); return true');
+  wait('!document.querySelector("#activity-overlay").classList.contains("is-visible")');
+  assert.deepEqual(saved(), route);
+  play('#play-button');
+  complete('bubbles');
+  read('bubblesSaveClient.flush().then(()=>true)');
+  enter();
+  assert.deepEqual(saved(), { ...route, currentStage: 3, progress: {1: 2, 2: 3} });
+  checkNarrowPicnic();
+  assert.equal(browser('errors').trim(), '');
+  console.log('PASS: six games, both companion finales, no Free Play or exit progress, saved stars and order after reload.');
+} finally {
+  browser('close');
+}

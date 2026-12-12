@@ -187,14 +187,15 @@ export function initShopGame(deps: ShopDeps) {
   function openLevel(levelId: ShopLevelId) {
     deps.showScreen('shop-screen');
     if (deps.hostedSession) {
-      requireElement<HTMLButtonElement>('shop-level-list-btn').setAttribute('aria-label', 'חזרה למסלול');
+      const returnLabel = deps.hostedSession.context.freePlay ? 'חזרה למשחקים' : 'חזרה למסלול';
+      requireElement<HTMLButtonElement>('shop-level-list-btn').setAttribute('aria-label', returnLabel);
       const celebrationButton = requireElement<HTMLButtonElement>('shop-celebration-next-btn');
-      celebrationButton.textContent = 'חזרה למסלול';
-      celebrationButton.setAttribute('aria-label', 'חזרה למסלול');
+      celebrationButton.textContent = returnLabel;
+      celebrationButton.setAttribute('aria-label', returnLabel);
       const backButton = requireElement<HTMLButtonElement>('shop-back-btn');
-      backButton.querySelector<HTMLElement>('span:last-child')!.textContent = 'חזרה למסלול';
-      backButton.setAttribute('aria-label', 'חזרה למסלול');
-      backButton.title = 'חזרה למסלול';
+      backButton.querySelector<HTMLElement>('span:last-child')!.textContent = returnLabel;
+      backButton.setAttribute('aria-label', returnLabel);
+      backButton.title = returnLabel;
     }
     startLevel(levelId);
   }
