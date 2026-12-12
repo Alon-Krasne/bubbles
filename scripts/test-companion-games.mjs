@@ -16,6 +16,7 @@ for (const route of [forest, REEF_JOURNEY_STAGES]) {
     assert.equal(stage.id, route[index].id);
     assert.equal(stage.difficultyRank, route[index].difficultyRank);
     assert.notEqual(stage.game, 'house');
+    assert.notEqual(stage.title, 'הבית הקסום');
     if (route[index].game !== 'house') assert.equal(stage, route[index]);
     const menu = freePlayStages(stages, stage);
     assert.deepEqual(menu.map(s => s.game), ['bubbles', 'hungry', 'painter', 'shop', 'memory', 'reveal']);

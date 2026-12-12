@@ -1025,13 +1025,13 @@ function getEditedTrack() {
   if (world === 'reef') {
     const reef = readReefRoute(profile, saveStorage);
     return {
-      profile, world, stages: REEF_JOURNEY_STAGES, offset: FIRST_REGION_LENGTH,
+      profile, world, stages: REEF_JOURNEY_STAGES.map(playableStage), offset: FIRST_REGION_LENGTH,
       progress: reef ?? createTrackProgress(1, REEF_JOURNEY_STAGES.length),
       needsHandoff: !hasFinishedWorldHandoff(forestProgress[profile.id], reef),
     };
   }
   const progress = getRouteProgress(profile.id, world);
-  return { profile, world, stages: applyJourneyOrder(TRAIL_STAGES, progress.stageOrder), offset: 0, progress, needsHandoff: false };
+  return { profile, world, stages: applyJourneyOrder(TRAIL_STAGES, progress.stageOrder).map(playableStage), offset: 0, progress, needsHandoff: false };
 }
 
 function renderTrackResetOptions() {

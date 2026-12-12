@@ -4,8 +4,8 @@ import { drawVocabularyRound } from './vocabulary-deck.mjs';
 import { getVocabularyPool } from './vocabulary-progression.mjs';
 
 const games = {
-  bubbles: { activity: 'bubble-pop', gameLabel: 'בועות הקסם', description: 'מקשיבים ומפוצצים את הבועה הנכונה' },
-  hungry: { activity: 'hungry-companion', gameLabel: 'חבר רעב', description: 'מה החבר רוצה לאכול?' },
+  bubbles: { activity: 'bubble-pop', title: 'בועות הקסם', gameLabel: 'בועות הקסם', description: 'מקשיבים ומפוצצים את הבועה הנכונה' },
+  hungry: { activity: 'hungry-companion', title: 'חבר רעב', gameLabel: 'חבר רעב', description: 'מה החבר רוצה לאכול?' },
 };
 
 export function companionStage(slot, game) {
