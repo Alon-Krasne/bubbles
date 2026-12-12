@@ -30,6 +30,11 @@ function complete(activity, { homeDuringFinale = false } = {}) {
     const target = VOCABULARY.find(w => w.english === word).id;
     const selector = '[data-item-id="' + target + '"]';
     if (turn === 0) {
+      assert.equal(game(`return d.querySelector('${selector}').getAttribute('aria-label')`), word);
+      assert.equal(game('return d.querySelector(".friend-translation").offsetHeight'), 0);
+      game('d.querySelector(".friend-hint").click(); return true');
+      assert.ok(game('return d.querySelector(".friend-translation").offsetHeight') > 0);
+      assert.equal(game('return d.querySelector(".friend-translation").textContent'), VOCABULARY.find(w => w.id === target).hebrew);
       wait(`${frame}.querySelector('#recorded-speech')?.readyState >= 2`);
       assert.ok(game(`return d.querySelector('audio').src.includes('/${target}-')`));
       game(`d.querySelector('[data-item-id]:not(${selector})').click(); return true`);
@@ -61,6 +66,7 @@ function checkNarrowPicnic() {
   });
   browser('open', 'http://127.0.0.1:8788/index.html?' + params);
   browser('wait', '.hungry-plate');
+  assert.equal(read('document.querySelector(".friend-hint").offsetHeight'), 0);
   const plates = read(`[...document.querySelectorAll('.hungry-plate')].map(button => {
     const { x, y, width, height } = button.getBoundingClientRect();
     return { x, y, width, height, word: button.getAttribute('aria-label') };
@@ -80,6 +86,13 @@ function checkNarrowPicnic() {
   browser('mouse', 'up');
   assert.equal(read('document.querySelector(".friend-progress").textContent'), '1 / 5');
   assert.equal(read('document.querySelector(".friend-scene").getAnimations({subtree:true}).length'), 0);
+  browser('wait', '.friend-listen:not(:disabled)');
+  const next = read(`[...document.querySelectorAll('.hungry-plate')].find(b => b.ariaLabel === document.querySelector('.friend-listen strong').textContent).getBoundingClientRect().toJSON()`);
+  move(next);
+  browser('mouse', 'down');
+  move({ ...next, x: next.x + 12 });
+  browser('mouse', 'up');
+  assert.equal(read('document.querySelector(".friend-progress").textContent'), '2 / 5', 'A drifting tap still feeds the friend');
 }
 
 try {
@@ -106,8 +119,18 @@ try {
   assert.equal(read('document.querySelector(".world-stage.is-current").dataset.game'), 'bubbles');
   browser('click', '#free-play-button');
   assert.equal(read('document.querySelectorAll("#free-games button").length'), 6);
+  read(`(() => {
+    document.querySelector('#free-games [data-game=bubbles]').click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    return true;
+  })()`);
+  assert.equal(read('document.querySelector("#launch-overlay").classList.contains("is-visible")'), false);
+  browser('wait', '#free-play[open]');
   for (const [name, back] of [['painter','#painter-back'],['memory','#memory-back-btn'],['shop','#shop-level-list-btn'],['reveal','#reveal-back']]) {
     play('#free-games [data-game=' + name + ']');
+    if (name === 'memory' || name === 'shop') {
+      assert.doesNotMatch(game('return d.querySelector(".screen.active").innerText'), /שלב\s*\d+/);
+    }
     game(`d.querySelector('${back}').click(); return true`);
     browser('wait', '#free-play[open]');
   }
