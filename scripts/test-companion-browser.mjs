@@ -22,7 +22,7 @@ const play = selector => {
   browser('wait', '#activity-overlay.is-visible');
 };
 
-function complete(activity) {
+function complete(activity, { homeDuringFinale = false } = {}) {
   const hungry = activity === 'hungry';
   for (let turn = 0; turn < 5; turn++) {
     wait(`${frame}.querySelector('.friend-listen:not(:disabled)') !== null`);
@@ -40,9 +40,14 @@ function complete(activity) {
     if (hungry) assert.ok(game('return d.querySelector(".hungry-picnic").classList.contains("is-chewing")'));
     else assert.equal(game('return d.querySelectorAll(".pop-balloon").length'), turn + 1);
   }
-  wait(`${frame}.querySelector('dialog[open]') !== null`);
-  assert.equal(game('return d.querySelector(".friend-stars").textContent'), '★★★');
-  game('d.querySelector(".friend-finish button").click(); return true');
+  if (homeDuringFinale) {
+    assert.equal(game('return d.querySelector(".friend-finish").open'), false);
+    game('d.querySelector(".friend-back").click(); return true');
+  } else {
+    wait(`${frame}.querySelector('dialog[open]') !== null`);
+    assert.equal(game('return d.querySelector(".friend-stars").textContent'), '★★★');
+    game('d.querySelector(".friend-finish button").click(); return true');
+  }
   wait('!document.querySelector("#activity-overlay").classList.contains("is-visible")');
 }
 
@@ -121,10 +126,16 @@ try {
   wait('!document.querySelector("#activity-overlay").classList.contains("is-visible")');
   assert.deepEqual(saved(), route);
   play('#play-button');
+  complete('bubbles', { homeDuringFinale: true });
+  const won = { ...route, currentStage: 3, progress: {1: 2, 2: 3} };
+  assert.deepEqual(saved(), won, 'Home at 5/5 must keep the win');
+  browser('wait', '.world-stage.is-current.is-selected[data-stage="3"]');
+  browser('click', '.world-stage[data-stage="2"]');
+  play('#play-button');
   complete('bubbles');
   read('bubblesSaveClient.flush().then(()=>true)');
   enter();
-  assert.deepEqual(saved(), { ...route, currentStage: 3, progress: {1: 2, 2: 3} });
+  assert.deepEqual(saved(), won);
   checkNarrowPicnic();
   assert.equal(browser('errors').trim(), '');
   console.log('PASS: six games, both companion finales, no Free Play or exit progress, saved stars and order after reload.');
