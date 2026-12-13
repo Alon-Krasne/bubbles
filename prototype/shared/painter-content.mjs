@@ -1,3 +1,4 @@
+import { HEBREW_HANDWRITING_PATHS } from './painter-hebrew-handwriting.mjs';
 import { VOCABULARY } from './vocabulary-catalog.mjs';
 import { getVocabularyPool } from './vocabulary-progression.mjs';
 
@@ -62,8 +63,8 @@ const PATHS = {
   'ק': ['M85 72 L220 72 L220 165 Q220 205 165 225', 'M100 135 L100 285'],
 };
 
-function letter(char) {
-  const paths = PATHS[char];
+function letter(char, handwriting) {
+  const paths = (handwriting ? HEBREW_HANDWRITING_PATHS : PATHS)[char];
   if (!paths) throw new Error(`Missing painter letter ${char}`);
   return Object.freeze({ char, strokes: Object.freeze(paths.map((d, index) => {
     const coordinates = d.match(/-?\d+(?:\.\d+)?/g).map(Number);
@@ -97,11 +98,12 @@ export function getPainterWordPool(level, language) {
 
 export function getPainterWord(id, language, letterCase = 'uppercase') {
   if (!['en', 'he'].includes(language)) throw new Error(`Unknown painter language ${language}`);
-  if (!['lowercase', 'uppercase', 'titlecase'].includes(letterCase)) throw new Error(`Unknown painter letter case ${letterCase}`);
+  const handwriting = language === 'he' && letterCase === 'handwriting';
+  if (!handwriting && !['lowercase', 'uppercase', 'titlecase'].includes(letterCase)) throw new Error(`Unknown painter letter case ${letterCase}`);
   const content = PAINTER_WORDS[id];
   if (!content) throw new Error(`Unknown painter word ${id}`);
   let word = content[language];
   if (language === 'en' && letterCase === 'lowercase') word = word.toLowerCase();
   if (language === 'en' && letterCase === 'titlecase') word = word[0] + word.slice(1).toLowerCase();
-  return { id, word, picture: content.picture, letters: [...word].map(letter) };
+  return { id, word, picture: content.picture, letters: [...word].map(char => letter(char, handwriting)) };
 }

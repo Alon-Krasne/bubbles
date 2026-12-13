@@ -7,7 +7,7 @@ function shuffle(values, random) {
   return result;
 }
 
-export function createJourneyOrder(stages, random = Math.random) {
+export function createJourneyOrder(stages, random = Math.random, previousGame = null) {
   const order = [];
   const gameById = new Map(stages.map(stage => [stage.id, stage.game]));
   const chapters = [...new Set(stages.map(stage => stage.chapterIndex))];
@@ -20,12 +20,15 @@ export function createJourneyOrder(stages, random = Math.random) {
       queues.get(stage.game).push(stage.id);
     }
 
+    const distinctChapter = [...queues.values()].every(queue => queue.length === 1);
     const chooseGames = (chosen) => {
       if (chosen.length === chapter.length) return chosen;
       const candidates = shuffle([...queues.keys()], random);
+      const lastGame = chosen.at(-1) ?? gameById.get(order.at(-1)) ?? previousGame;
       for (const game of candidates) {
         const used = chosen.filter(item => item === game).length;
         if (used === queues.get(game).length) continue;
+        if (distinctChapter && game === lastGame) continue;
         const previous = [...order.slice(-2).map(id => gameById.get(id)), ...chosen].slice(-2);
         if (previous.length === 2 && previous.every(item => item === game)) continue;
         const completed = chooseGames([...chosen, game]);

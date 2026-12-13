@@ -18,7 +18,15 @@ for (const id of Object.keys(PAINTER_WORDS)) {
   assert.equal(titlecase.word, uppercase.word[0] + lowercase.word.slice(1), 'word tracing capitalizes only the first letter');
   assert.deepEqual(titlecase.letters[0], uppercase.letters[0], 'the first guide uses a capital print letter');
   assert.deepEqual(titlecase.letters.slice(1), lowercase.letters.slice(1), 'the remaining guides use lowercase print letters');
-  assert.equal(getPainterWord(id, 'he', 'titlecase').word, getPainterWord(id, 'he').word);
+  const print = getPainterWord(id, 'he', 'titlecase');
+  const handwriting = getPainterWord(id, 'he', 'handwriting');
+  assert.equal(print.word, getPainterWord(id, 'he').word);
+  assert.equal(handwriting.word, print.word, 'Script does not change vocabulary');
+  assert.equal(handwriting.picture, print.picture);
+  for (const [index, glyph] of handwriting.letters.entries()) {
+    assert.equal(glyph.char, print.letters[index].char);
+    assert.notDeepEqual(glyph.strokes, print.letters[index].strokes, glyph.char);
+  }
 }
 assert.ok(PAINTER_WORD_IDS.every(id => VOCABULARY.some(word => word.id === id)));
 assert.equal(painterAudioClips('he').find(clip => clip.relativePath === 'letters/פ.mp3').transcript,
@@ -32,7 +40,7 @@ for (const stage of stages) {
   assert.equal(stage.activity, 'magic-painter');
   const level = getGameLevel('painter', stage.level);
   assert.deepEqual(level.wordPool, PAINTER_WORD_IDS, 'stages draw from the full illustrated vocabulary');
-  for (const wordId of level.wordPool) for (const [language, letterCase] of [['en', 'lowercase'], ['en', 'uppercase'], ['he', 'uppercase']]) {
+  for (const wordId of level.wordPool) for (const [language, letterCase] of [['en', 'lowercase'], ['en', 'uppercase'], ['he', 'uppercase'], ['he', 'handwriting']]) {
     const word = getPainterWord(wordId, language, letterCase);
     assert.ok(word.letters.length >= 3);
     assert.equal(word.letters.map(letter => letter.char).join(''), word.word);

@@ -1,4 +1,5 @@
 import { openMagicPainter } from './magicPainter';
+import { openCompanionGame } from './companionGame';
 import { openMagicReveal } from './magicReveal';
 import './styles.css';
 import './shop-scene.css';
@@ -48,7 +49,7 @@ const hostedActivitySession = hostedActivityContext
   ? createHostedActivitySession(hostedActivityContext)
   : null;
 
-type ScreenId = 'magic-painter-screen' | 'magic-reveal-screen' | 'game-select-screen' | 'memory-screen' | 'shop-screen' | 'start-screen' | 'game-hud' | 'end-screen';
+type ScreenId = 'companion-screen' | 'magic-painter-screen' | 'magic-reveal-screen' | 'game-select-screen' | 'memory-screen' | 'shop-screen' | 'start-screen' | 'game-hud' | 'end-screen';
 type MemoryDifficulty = 'easy' | 'medium' | 'hard';
 type MemoryCardKind = 'hebrew' | 'english';
 type MemoryLevelId = string;
@@ -587,6 +588,12 @@ function openHostedActivity() {
     return;
   }
 
+  if (hostedActivityContext.companionGame) {
+    showScreen('companion-screen');
+    openCompanionGame(hostedActivityContext.companionGame, requireHostedActivitySession());
+    return;
+  }
+
   if (hostedActivityContext.activityId === 'magic-painter') {
     showScreen('magic-painter-screen');
     openMagicPainter(hostedActivityContext, requireHostedActivitySession());
@@ -606,12 +613,13 @@ function openHostedActivity() {
     }
     requireElement<HTMLButtonElement>('memory-map-btn').hidden = true;
     const celebrationButton = requireElement<HTMLButtonElement>('memory-celebration-next-btn');
-    celebrationButton.textContent = 'חזרה למסלול';
-    celebrationButton.setAttribute('aria-label', 'חזרה למסלול');
+    const returnLabel = hostedActivityContext.freePlay ? 'חזרה למשחקים' : 'חזרה למסלול';
+    celebrationButton.textContent = returnLabel;
+    celebrationButton.setAttribute('aria-label', returnLabel);
     const backButton = requireElement<HTMLButtonElement>('memory-back-btn');
-    backButton.querySelector<HTMLElement>('span:last-child')!.textContent = 'חזרה למסלול';
-    backButton.setAttribute('aria-label', 'חזרה למסלול');
-    backButton.title = 'חזרה למסלול';
+    backButton.querySelector<HTMLElement>('span:last-child')!.textContent = returnLabel;
+    backButton.setAttribute('aria-label', returnLabel);
+    backButton.title = returnLabel;
     openMemoryGarden();
     startMemoryLevel(level.id);
     return;
@@ -745,6 +753,7 @@ function startMemoryLevel(levelId: MemoryLevelId) {
 }
 
 function getMemoryStageTitle(level: MemoryLevel) {
+  if (hostedActivityContext?.freePlay) return 'גן מילים';
   return hostedActivityContext?.activityId === 'memory-garden'
     ? `שלב ${hostedActivityContext.stageId}`
     : level.title;
@@ -970,10 +979,29 @@ function revealMemoryCard(cardButton: HTMLDivElement) {
     const hebrewTranslation = getMemoryWord(cardButton.dataset.wordId as string).hebrew;
     applyEnglishLearningTranslationHint(cardButton, learningLanguage, hebrewTranslation);
   }
-  if (cardKind === getMemoryTargetCardKind()) {
+  if (learningLanguage === 'en' && cardKind === getMemoryTargetCardKind()) {
     speakMemoryWord(cardButton.dataset.wordId as string, cardKind);
   }
   setMemorySoundButtonFocus(cardButton, true);
+}
+
+function growMemoryFlower(matchNumber: number, pairCount: number) {
+  const flower = document.createElement('span');
+  flower.className = 'memory-flower';
+  flower.setAttribute('aria-hidden', 'true');
+  flower.style.right = `${(matchNumber - 0.5) * 100 / pairCount}%`;
+  flower.innerHTML = `
+    <svg viewBox="0 0 36 40" width="100%" height="100%">
+      <path d="M18 19 Q15 29 18 38" fill="none" stroke="#408953" stroke-width="3"/>
+      <path d="M18 38 Q5 39 3 27 Q15 26 18 38" fill="#75c664" stroke="#42884a"/>
+      <path d="M17 36 Q20 24 33 25 Q30 37 17 36" fill="#a6dc60" stroke="#42884a"/>
+      <path d="M12 10 C10 0 26 0 24 10 C34 6 37 22 26 21
+               C33 30 18 35 18 25 C14 35 2 29 10 21 C-1 22 2 6 12 10Z"
+            fill="currentColor" stroke="#fff6de" stroke-width="1.5"/>
+      <circle cx="18" cy="16" r="6" fill="#ffda57" stroke="#e89737"/>
+      <circle cx="16" cy="14" r="2" fill="#fff7c4"/>
+    </svg>`;
+  requireElement<HTMLDivElement>('memory-board').append(flower);
 }
 
 function matchMemoryCards() {
@@ -991,6 +1019,7 @@ function matchMemoryCards() {
 
   const matchedWord = getMemoryWord(wordId);
   const pairCount = activeMemoryLevel.pairs;
+  growMemoryFlower(memoryMatchedPairs.size, pairCount);
   const isComplete = memoryMatchedPairs.size === pairCount;
   const message = isComplete
     ? `${getMemoryStageTitle(activeMemoryLevel)} הושלם!`

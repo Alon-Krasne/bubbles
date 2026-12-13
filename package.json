@@ -1,6 +1,6 @@
 {
   "name": "bubbles-game",
-  "version": "7.33.4",
+  "version": "7.36.0",
   "description": "בועות! - A cooperative bubble-catching game for two players",
   "main": "index.html",
   "scripts": {
@@ -28,6 +28,9 @@
     "test:audio-integrity": "node scripts/test-audio-integrity.mjs",
     "test:audio-playback": "node --experimental-strip-types scripts/test-audio-playback-queue.mjs",
     "test:activity-scoring": "node scripts/test-activity-scoring.mjs",
+    "test:game-rewards": "node scripts/test-game-rewards.mjs",
+    "test:companions": "node --experimental-strip-types scripts/test-companion-games.mjs",
+    "test:companions-browser": "node scripts/test-companion-browser.mjs",
     "pretest:fast-start": "npm run build",
     "test:fast-start": "node scripts/test-fast-start-build.mjs",
     "test:memory-completion": "node --experimental-strip-types scripts/test-memory-completion.mjs",
@@ -55,7 +58,7 @@
     "pretest:painter-browser": "npm run build",
     "test:painter-browser": "node scripts/run-painter-acceptance.mjs",
     "test:project-contracts": "node --experimental-strip-types scripts/test-project-contracts.mjs",
-    "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:saves && npm run test:trail && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
+    "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:saves && npm run test:trail && npm run test:companions && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
     "test:storybook": "node docs/visual-explainer/forest-song/sync-storybook.mjs --check"
   },
   "keywords": [

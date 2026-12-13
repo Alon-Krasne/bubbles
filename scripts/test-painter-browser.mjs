@@ -108,6 +108,33 @@ function checkMouseAndDialog(language) {
   console.log(`PASS: native mouse capture, continuous strokes, feedback, and completion keyboard controls (${language}).`);
 }
 
+function checkHebrewScriptPicker() {
+  const picker = '#painter-script-picker';
+  const print = picker + ' [data-painter-script="print"]';
+  const handwriting = picker + ' [data-painter-script="handwriting"]';
+  const guide = () => evalScript("document.querySelector('#svg-ghost-letter').getAttribute('d')");
+  openPainter('he');
+  evalScript("localStorage.removeItem('painter-hebrew-script-mouse-test'); true");
+  browser('reload');
+  browser('wait', '#paint-canvas');
+  const printGuide = guide();
+  const word = state().word;
+  assert.equal(state().hebrewScript, 'print');
+  browser('click', handwriting);
+  assert.equal(state().hebrewScript, 'handwriting');
+  assert.equal(state().word, word);
+  assert.notEqual(guide(), printGuide);
+  assert.ok(evalScript("!!document.querySelector('.letter-slot.active .painter-handwriting-glyph')"));
+  browser('reload');
+  browser('wait', '#paint-canvas');
+  assert.equal(state().hebrewScript, 'handwriting');
+  browser('click', print);
+  assert.equal(state().hebrewScript, 'print');
+  openPainter('en');
+  assert.equal(evalScript("document.querySelector('#painter-script-picker').hidden"), true);
+  assert.equal(state().letterCase, 'titlecase');
+}
+
 function arrowMotion() {
   return evalScript(`(async()=>{
     await new Promise(requestAnimationFrame);
@@ -138,6 +165,7 @@ function checkReducedMotion(language) {
 }
 
 try {
+  checkHebrewScriptPicker();
   for(const language of ['he','en']) checkReducedMotion(language);
   for(const language of ['he','en']) checkMouseAndDialog(language);
   browser('open', 'http://127.0.0.1:8788/');

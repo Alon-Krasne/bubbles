@@ -2,12 +2,16 @@ import { STAGES_PER_CHAPTER, TRAIL_GAME_SEQUENCE, difficultyRankForStage } from 
 
 // Map geometry and story ordering. Activity recipes live in reef-levels.mjs.
 export const REEF_MAP_SIZE = Object.freeze({ width: 1600, height: 1073 });
-// Reef storybook locks its final three gameplay beats to Memory → Shop → House.
-export const REEF_MAP_GAME_SEQUENCE = Object.freeze([...TRAIL_GAME_SEQUENCE.slice(0, 33), 'memory', 'shop', 'house']);
+// Every 6-stage chapter includes all six games once; Reef's default finale finishes on Memory → Shop → Bubble Pop.
+export const REEF_MAP_GAME_SEQUENCE = Object.freeze([
+  ...TRAIL_GAME_SEQUENCE.slice(0, 30),
+  'reveal', 'painter', 'hungry', 'memory', 'shop', 'bubbles',
+]);
 export const REEF_ACTIVITIES = Object.freeze({
   memory: { title: 'משחק הזיכרון', description: 'מגלים מילים ומוצאים זוגות.', color: 'mint' },
   shop: { title: 'החנות של החברים', description: 'מקשיבים, סופרים ועוזרים לחברים.', color: 'peach' },
-  house: { title: 'הבית הקסום', description: 'מקשיבים לבקשה ומוצאים לכל דבר מקום.', color: 'lavender' },
+  bubbles: { title: 'בועות הקסם', description: 'מקשיבים ומפוצצים את הבועה הנכונה.', color: 'lavender' },
+  hungry: { title: 'חבר רעב', description: 'מה החבר רוצה לאכול?', color: 'coral' },
   reveal: { title: 'מגלים תמונה', description: 'מילה אחר מילה, השונית מתגלה.', color: 'lemon' },
   painter: { title: 'הצייר הקסום', description: 'מציירים, צובעים ומגלים מילים.', color: 'rose' },
 });

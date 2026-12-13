@@ -1,6 +1,6 @@
-// Regression: the Hebrew Memory Garden board must be readable without reading.
-// Target cards carry the spoken Hebrew word; matching cards are pictures only,
-// so no English words appear on a Hebrew board.
+// Regression: the Hebrew Memory Garden board is reading-first.
+// Target cards show Hebrew silently on flip (with an on-demand speaker button);
+// matching cards are pictures only, so no English words appear on a Hebrew board.
 // Also checks the calculator artwork in the reported Reef stage.
 // Run with an isolated local save service (scripts/run-memory-hebrew-board.mjs).
 import assert from 'node:assert/strict';
@@ -28,6 +28,9 @@ try {
     const latin = /[A-Za-z]/;
     const firstHebrew = hebrew[0];
     if (firstHebrew) firstHebrew.click();
+    await sleep(150);
+    const silentOnFlip = !document.getElementById('recorded-speech')?.src;
+    firstHebrew?.querySelector('.memory-card-sound')?.click();
     const deadline = performance.now() + 5000;
     while ((document.getElementById('recorded-speech')?.readyState ?? 0) < 2 && performance.now() < deadline) {
       await sleep(25);
@@ -49,6 +52,7 @@ try {
       englishHaveNoWord: english.every((card) => !card.querySelector('.memory-card-word')),
       englishHaveDrawing: english.every((card) => !!card.querySelector('.memory-card-drawing')?.textContent),
       anyLatinOnBoard: cards().some((card) => latin.test(card.querySelector('.memory-card-front')?.textContent ?? '')),
+      silentOnFlip,
       audioSrc, audioError, audioUrl, audioReady: audio?.readyState >= 2,
       wordId: firstHebrew?.dataset.wordId,
       targetLabel,
@@ -68,7 +72,8 @@ try {
   assert.equal(result.englishHaveNoWord, true, `Hebrew matching cards must be pictures only: ${JSON.stringify(result)}`);
   assert.equal(result.englishHaveDrawing, true, `Hebrew matching cards need a picture: ${JSON.stringify(result)}`);
   assert.equal(result.anyLatinOnBoard, false, `a Hebrew board must show no English words: ${JSON.stringify(result)}`);
-  assert.ok(result.audioSrc && result.audioSrc.endsWith('.mp3'), `revealing a Hebrew card must play a committed clip: ${JSON.stringify(result)}`);
+  assert.equal(result.silentOnFlip, true, `flipping a Hebrew card must stay silent so the child reads first: ${JSON.stringify(result)}`);
+  assert.ok(result.audioSrc && result.audioSrc.endsWith('.mp3'), `tapping the speaker on a Hebrew card must play a committed clip: ${JSON.stringify(result)}`);
   assert.equal(result.audioError, null, `Hebrew playback must have no error: ${JSON.stringify(result)}`);
   assert.equal(result.audioReady, true, `the Hebrew recording must be ready to play: ${JSON.stringify(result)}`);
   assert.match(result.targetLabel, /[א-ת]/, 'the revealed target needs a Hebrew accessible name');
@@ -200,7 +205,7 @@ try {
 
   const calculatorRoute = new URL(route);
   for (const [key, value] of Object.entries({
-    level: 'reef-memory-7', stage: '69', profile: `calculator-${runId}`,
+    level: 'reef-memory-6', stage: '70', profile: `calculator-${runId}`,
     destination: 'reef', profileLanguage: 'en',
   })) calculatorRoute.searchParams.set(key, value);
   browser('open', calculatorRoute.href);

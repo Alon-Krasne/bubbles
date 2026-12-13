@@ -457,7 +457,7 @@
 #magic-painter-screen .paint-badge { color: #236e3c; }
 #magic-painter-screen .letter-ghost-line { stroke: #dcd2c5; }
 #magic-painter-screen #painter-stars { color: #b97d16; font-size: 38px; margin-bottom: 16px; }
-#magic-painter-screen .celebrate-box { margin: 16px; }
+#magic-painter-screen .celebrate-box { margin: auto; padding: clamp(14px, 3vh, 28px); }
 #magic-painter-screen .celebrate-btn { color: #153d23; }
 #magic-painter-screen .lang-toggle { display: none; }
 :root[data-time-of-day="night"] #magic-painter-screen {
@@ -487,3 +487,117 @@
 @media (prefers-reduced-motion: reduce) {
   #magic-painter-screen *, #magic-painter-screen *::before, #magic-painter-screen *::after { animation: none !important; transition: none !important; }
 }
+
+#magic-painter-screen .celebrate-overlay { padding: 12px; overflow: auto; }
+#magic-painter-screen .finished-painting {
+  position: relative;
+  width: min(280px, 65vw, 39vh);
+  aspect-ratio: 4 / 3;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  pointer-events: none;
+}
+#finished-picture, #picture-reaction { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#picture-reaction { fill: none; }
+@media (max-height: 430px) and (min-width: 550px) {
+  #magic-painter-screen .celebrate-box {
+    display: grid;
+    grid-template-columns: minmax(190px, 1fr) 1fr;
+    align-items: center;
+    column-gap: 18px;
+    max-width: 570px;
+  }
+  #magic-painter-screen .finished-painting { grid-row: 1 / 5; width: 100%; margin: 0; }
+  #magic-painter-screen .celebrate-sub { margin-bottom: 8px; }
+  #magic-painter-screen .celebrate-btn { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #picture-reaction .twinkle { animation: paintTwinkle 900ms ease-in-out 3 both; }
+  #picture-reaction .float-up { animation: paintRise 1.4s ease-out 2 both; }
+  #picture-reaction .drift { animation: paintDrift 1.8s ease-in-out 2 both; }
+  #picture-reaction .rain { animation: paintRain 640ms linear 4 both; }
+  #picture-reaction .ripple { animation: paintRipple 1.3s ease-out 2 both; }
+  #picture-reaction .puff { animation: paintPuff 850ms ease-out 3 both; }
+  #picture-reaction .spin { animation: paintSpin 1s linear 3; }
+  #picture-reaction .ray { animation: paintRay 900ms ease-in-out 3 both; }
+  #picture-reaction .route { stroke-dasharray: 1; animation: paintRoute 1.6s ease-out both; }
+  #picture-reaction .butterfly { animation: paintFlutter 3s ease-in-out both; }
+  #picture-reaction .bounce { animation: paintBounce 2s both; }
+  #picture-reaction g > * { animation-delay: var(--delay, 0ms); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #picture-reaction .butterfly { transform: translate(48px, 38px); }
+  #picture-reaction .bounce { transform: translate(160px, 125px); }
+}
+@keyframes paintTwinkle {
+  0%, 100% { opacity: 0; transform: scale(.2); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes paintRise {
+  from { opacity: 0; transform: translateY(10px); }
+  30% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-28px); }
+}
+@keyframes paintDrift {
+  from { opacity: 0; transform: rotate(-30deg); }
+  30% { opacity: 1; }
+  to { opacity: 0; transform: translate(12px, 80px) rotate(210deg); }
+}
+@keyframes paintRain {
+  from { opacity: 0; transform: translate(4px, -24px); }
+  45% { opacity: 1; }
+  to { opacity: 0; transform: translate(-6px, 22px); }
+}
+@keyframes paintRipple {
+  from { transform: scaleX(.3); }
+  to { opacity: 0; transform: translateY(7px) scaleX(1.5); }
+}
+@keyframes paintPuff {
+  from { transform: scale(.3); }
+  to { opacity: 0; transform: translate(-16px, -12px) scale(1.6); }
+}
+@keyframes paintSpin { to { transform: rotate(360deg); } }
+@keyframes paintRay { 0%,100% { opacity: 0; } 50% { opacity: 1; transform: translateY(-8px); } }
+@keyframes paintRoute { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes paintFlutter {
+  0% { transform: translate(8px, 85px) rotate(-24deg); }
+  35% { transform: translate(47px, 27px) rotate(32deg); }
+  65% { transform: translate(75px, 45px) rotate(-16deg); }
+  100% { transform: translate(140px, 20px) rotate(20deg); }
+}
+@keyframes paintBounce {
+  0% { transform: translate(16px, 15px); animation-timing-function: ease-in; }
+  32% { transform: translate(60px, 126px) rotate(120deg); animation-timing-function: ease-out; }
+  52% { transform: translate(95px, 62px) rotate(210deg); animation-timing-function: ease-in; }
+  72% { transform: translate(130px, 126px) rotate(300deg); animation-timing-function: ease-out; }
+  85% { transform: translate(146px, 105px) rotate(330deg); animation-timing-function: ease-in; }
+  100% { transform: translate(163px, 126px) rotate(360deg); }
+}
+
+
+#magic-painter-screen .painter-script-picker {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 3px;
+  border: 2px solid #ead8c7;
+  border-radius: 24px;
+  background: white;
+}
+#magic-painter-screen .painter-script-picker[hidden] { display: none; }
+#magic-painter-screen .painter-script-picker button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: #49392e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#magic-painter-screen .painter-script-picker button[aria-pressed="true"] { background: #ffd9ba; }
+#magic-painter-screen .painter-script-picker button:disabled { cursor: default; }
+#magic-painter-screen .painter-script-picker button:focus-visible { outline: 2px solid #9a4771; }
+#magic-painter-screen .painter-handwriting-glyph { width: 90%; height: 90%; display: block; }

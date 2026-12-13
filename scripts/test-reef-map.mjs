@@ -11,8 +11,15 @@ const vocabularyIds = new Set(VOCABULARY.map(word => word.id));
 assert.equal(REEF_CHAPTERS.length, 6);
 assert.equal(REEF_STAGES.length, 36);
 assert.deepEqual(REEF_STAGES.map(stage => stage.id), Array.from({ length: 36 }, (_, i) => i + 1));
-assert.deepEqual(REEF_STAGES.slice(0, 33).map(stage => stage.activity), TRAIL_GAME_SEQUENCE.slice(0, 33));
-assert.deepEqual(REEF_STAGES.slice(33).map(stage => stage.activity), ['memory', 'shop', 'house'], 'Reef finale must match the storybook');
+assert.deepEqual(REEF_STAGES.slice(0, 30).map(stage => stage.activity), TRAIL_GAME_SEQUENCE.slice(0, 30));
+assert.deepEqual(REEF_STAGES.slice(33).map(stage => stage.activity), ['memory', 'shop', 'bubbles'], 'Reef finale ends on Memory, Shop, and Bubble Pop');
+for (const game of ['memory', 'shop', 'bubbles', 'hungry', 'reveal', 'painter']) {
+  assert.equal(REEF_STAGES.filter(stage => stage.activity === game).length, 6, `Reef must have 6 ${game} stops`);
+}
+for (const chapter of REEF_CHAPTERS) {
+  const chapterGames = REEF_STAGES.filter(stage => stage.chapter === chapter.id).map(stage => stage.activity);
+  assert.equal(new Set(chapterGames).size, 6, `Reef chapter ${chapter.id} must include all 6 games once`);
+}
 for (const stage of REEF_STAGES) {
   assert(stage.position && Number.isFinite(stage.position.x) && Number.isFinite(stage.position.y), `Stage ${stage.id}: finite position`);
   assert(stage.position.x > 3 && stage.position.x < 97 && stage.position.y > 3 && stage.position.y < 97);

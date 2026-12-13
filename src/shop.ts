@@ -84,6 +84,8 @@ const SHOP_LEVEL_PROGRESS_STORAGE_KEY = 'bubble_shop_levels';
 const SHOP_COINS_STORAGE_KEY = 'bubble_shop_coins';
 const SHOP_WORD_DECK_STORAGE_KEY = 'bubble_shop_word_decks_v1';
 const SHOP_WIN_RETURN_DELAY_MS = 2400;
+const COINS_PER_TIER = 3;
+const MAX_COIN_TIERS = 7;
 const SHOP_CUSTOMER_EMOJIS = ['🐰', '🐻', '🐱', '🦊', '🐸', '🐼', '🐵', '🐨'];
 const SHOP_CUSTOMER_NAMES = ['נוני', 'מימי', 'קוקו', 'לילי', 'פופי', 'טופי', 'קיקי', 'בוני'];
 const NUMBER_WORDS: Record<number, string> = {
@@ -159,6 +161,11 @@ export function initShopGame(deps: ShopDeps) {
   const trail = requireElement<HTMLDivElement>('shop-level-trail');
   const shelves = requireElement<HTMLDivElement>('shop-shelves');
   const celebration = requireElement<HTMLDivElement>('shop-celebration');
+  const coinTotal = document.createTextNode('0');
+  const coinPile = document.createElement('span');
+  coinPile.className = 'shop-coin-pile';
+  coinPile.setAttribute('aria-hidden', 'true');
+  requireElement<HTMLElement>('shop-round-coins').replaceChildren(coinTotal, coinPile);
 
   requireElement<HTMLButtonElement>('shop-back-btn').addEventListener('click', () => {
     leaveShop();
@@ -180,14 +187,15 @@ export function initShopGame(deps: ShopDeps) {
   function openLevel(levelId: ShopLevelId) {
     deps.showScreen('shop-screen');
     if (deps.hostedSession) {
-      requireElement<HTMLButtonElement>('shop-level-list-btn').setAttribute('aria-label', 'חזרה למסלול');
+      const returnLabel = deps.hostedSession.context.freePlay ? 'חזרה למשחקים' : 'חזרה למסלול';
+      requireElement<HTMLButtonElement>('shop-level-list-btn').setAttribute('aria-label', returnLabel);
       const celebrationButton = requireElement<HTMLButtonElement>('shop-celebration-next-btn');
-      celebrationButton.textContent = 'חזרה למסלול';
-      celebrationButton.setAttribute('aria-label', 'חזרה למסלול');
+      celebrationButton.textContent = returnLabel;
+      celebrationButton.setAttribute('aria-label', returnLabel);
       const backButton = requireElement<HTMLButtonElement>('shop-back-btn');
-      backButton.querySelector<HTMLElement>('span:last-child')!.textContent = 'חזרה למסלול';
-      backButton.setAttribute('aria-label', 'חזרה למסלול');
-      backButton.title = 'חזרה למסלול';
+      backButton.querySelector<HTMLElement>('span:last-child')!.textContent = returnLabel;
+      backButton.setAttribute('aria-label', returnLabel);
+      backButton.title = returnLabel;
     }
     startLevel(levelId);
   }
@@ -296,6 +304,7 @@ export function initShopGame(deps: ShopDeps) {
     state.servedCustomers = 0;
     state.mistakes = 0;
     state.roundCoins = 0;
+    coinPile.replaceChildren();
     state.locked = false;
     requireElement<HTMLElement>('shop-profile-badge').textContent = `המסלול של ${deps.getActiveProfile().name}`;
     clearShopTimers();
@@ -303,9 +312,10 @@ export function initShopGame(deps: ShopDeps) {
     levelMap.classList.add('hidden');
     gameArea.classList.remove('hidden');
     gameArea.classList.remove('is-completing');
-    requireElement<HTMLElement>('shop-game-level-title').textContent = deps.hostedSession
-      ? `שלב ${deps.hostedSession.context.stageId}`
-      : level.title;
+    const context = deps.hostedSession?.context;
+    requireElement<HTMLElement>('shop-game-level-title').textContent = context?.freePlay
+      ? 'החנות הקטנה'
+      : context ? `שלב ${context.stageId}` : level.title;
     setFeedback('קונה חדש/ה בדרך לחנות');
     updateHud();
     const savedSession = loadShopSession(getShopStorage(), deps.getActiveProfile().id, level.id);
@@ -326,7 +336,7 @@ export function initShopGame(deps: ShopDeps) {
       renderCustomer();
       renderShelves();
       renderBasket();
-      setFeedback('הקשיבו להזמנה ובחרו מהמדף');
+      setFeedback(getLearningLanguage() === 'en' ? 'הקשיבו להזמנה ובחרו מהמדף' : 'קראו את ההזמנה ובחרו מהמדף');
       updateHud();
       scheduleOrderPrompt();
       return;
@@ -347,7 +357,7 @@ export function initShopGame(deps: ShopDeps) {
     renderCustomer();
     renderShelves();
     renderBasket();
-    setFeedback('הקשיבו להזמנה ובחרו מהמדף');
+    setFeedback(getLearningLanguage() === 'en' ? 'הקשיבו להזמנה ובחרו מהמדף' : 'קראו את ההזמנה ובחרו מהמדף');
     updateHud();
     saveActiveShopSession();
     scheduleOrderPrompt();
@@ -357,6 +367,9 @@ export function initShopGame(deps: ShopDeps) {
   // answer before it fires, so the prompt must never replace a queued
   // confirmation or the round would stay locked forever.
   function scheduleOrderPrompt() {
+    if (getLearningLanguage() !== 'en') {
+      return;
+    }
     orderPromptTimer = scheduleTimer(() => {
       orderPromptTimer = null;
       if (!state.locked) {
@@ -401,20 +414,14 @@ export function initShopGame(deps: ShopDeps) {
     order.shelfItems.forEach((item) => {
       const tile = document.createElement('button');
       tile.type = 'button';
-      tile.className = 'shop-item-tile has-item-label';
+      tile.className = 'shop-item-tile';
       tile.dataset.itemId = item.id;
       tile.setAttribute('aria-label', learningLanguage === 'he' ? item.hebrew : item.english);
 
       const illustration = document.createElement('span');
       illustration.className = 'shop-item-illustration';
       illustration.append(createShopItemArt(item.id));
-
-      const label = document.createElement('span');
-      label.className = 'shop-item-label';
-      label.lang = learningLanguage === 'he' ? 'he' : 'en';
-      label.dir = learningLanguage === 'he' ? 'rtl' : 'ltr';
-      label.textContent = learningLanguage === 'he' ? item.hebrew : item.english;
-      tile.append(illustration, label);
+      tile.append(illustration);
 
       applyEnglishLearningTranslationHint(tile, learningLanguage, item.hebrew);
       tile.addEventListener('click', () => selectItem(item, tile));
@@ -439,10 +446,12 @@ export function initShopGame(deps: ShopDeps) {
       tile.classList.remove('is-wrong');
       void tile.offsetWidth;
       tile.classList.add('is-wrong');
-      setFeedback('כמעט. מקשיבים שוב');
+      setFeedback(language === 'en' ? 'כמעט. מקשיבים שוב' : 'כמעט. קוראים שוב');
       updateHud();
       saveActiveShopSession();
-      scheduleTimer(() => replayOrder(), 180);
+      if (language === 'en') {
+        scheduleTimer(() => replayOrder(), 180);
+      }
       return;
     }
 
@@ -517,7 +526,13 @@ export function initShopGame(deps: ShopDeps) {
   function updateHud() {
     const level = state.activeLevel;
     requireElement<HTMLElement>('shop-served-progress').textContent = `🧺 ${state.servedCustomers}/${level.customerCount}`;
-    requireElement<HTMLElement>('shop-round-coins').textContent = String(getDisplayedCoins());
+    coinTotal.data = String(getDisplayedCoins());
+    const visibleCoins = Math.min(state.roundCoins, COINS_PER_TIER * MAX_COIN_TIERS);
+    while (coinPile.childElementCount < visibleCoins) {
+      const coin = createShopItemArt('star-coin');
+      coin.style.setProperty('--tier', String(Math.floor(coinPile.childElementCount / COINS_PER_TIER)));
+      coinPile.append(coin);
+    }
     requireElement<HTMLButtonElement>('shop-order-replay-btn').disabled = state.locked;
 
     const order = state.currentOrder;

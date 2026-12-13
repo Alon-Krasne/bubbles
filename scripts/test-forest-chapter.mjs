@@ -1,5 +1,6 @@
 // End-to-end: actual picture/card controls complete all five learning screens.
 // Run against the isolated scripts/serve-save-test.mjs server after npm run build.
+import { playBubbleStage } from './play-bubble-stage.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import { TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
@@ -59,8 +60,8 @@ try {
       })()`);
     } else if(activity==='listening-shop') {
       evaluate(`(async()=>{${setup}const w=document.querySelector('#activity-frame').contentWindow;for(let i=0;i<55;i++){if(d.querySelector('#shop-celebration').classList.contains('is-visible')){d.querySelector('#shop-celebration-next-btn').click();return true;}const state=JSON.parse(w.render_game_to_text());const t=state.targets.find(t=>t.served<t.required);if(t){const tile=d.querySelector('[data-item-id="'+t.itemId+'"]');if(!tile.disabled)tile.click();}await sleep(500);}throw Error('Shop did not complete');})()`);
-    } else if(activity==='magic-house') {
-      evaluate(`(async()=>{${setup}const w=document.querySelector('#activity-frame').contentWindow;const {MAGIC_HOUSE_REQUESTS}=await import('/prototype/shared/magic-house-content.mjs');for(let i=0;i<55;i++){if(d.querySelector('#celebration').classList.contains('is-visible')){d.querySelector('#replay-button').click();return true;}const state=JSON.parse(w.render_game_to_text());const request=MAGIC_HOUSE_REQUESTS.find(r=>r.id===state.requestIds[state.completedRequests]);if(request){for(const t of request.targets){const object=d.querySelector('.object-button[data-object-id="'+t.objectId+'"]');if(object&&!object.disabled){object.click();d.querySelector('[data-zone="'+t.zoneId+'"]').click();}}}await sleep(500);}throw Error('House did not complete');})()`);
+    } else if(activity==='bubble-pop') {
+      playBubbleStage(browser, 'en');
     } else {
       throw new Error(`Unsupported forest activity: ${activity}`);
     }
@@ -71,7 +72,7 @@ try {
     assert.equal(evaluate(`window.bubblesSaveClient.getItem('route-lotem')`),wonderBefore);
     console.log(`PASS stage ${stage}: ${activity}, actual controls and isolated save.`);
   }
-  assert.deepEqual([...playedActivities].sort(), ['magic-painter', 'memory-garden', 'listening-shop', 'magic-house', 'magic-reveal'].sort());
+  assert.deepEqual([...playedActivities].sort(), ['magic-painter', 'memory-garden', 'listening-shop', 'bubble-pop', 'magic-reveal'].sort());
   browser('wait','#forest-milestone-dialog:not([hidden])');
   assert.equal(evaluate(`document.querySelector('#forest-story-select').value`),'forest-video-02');
   const movie=evaluate(`(async()=>{const v=document.querySelector('#forest-milestone-video');await v.play();await new Promise(r=>setTimeout(r,800));v.pause();return {time:v.currentTime,error:v.error,duration:v.duration};})()`);

@@ -16,6 +16,11 @@
   </div>
 </header>
 
+<div class="painter-script-picker" id="painter-script-picker" role="group" aria-label="סוג כתב" hidden>
+  <button type="button" data-painter-script="print" aria-pressed="true">כתב דפוס</button>
+  <button type="button" data-painter-script="handwriting" aria-pressed="false">כתב עגול</button>
+</div>
+
 <p class="painter-progress" id="painter-progress" role="status"></p>
 
 <div class="main-stage">
@@ -85,7 +90,10 @@
 <!-- Win Modal -->
 <div class="celebrate-overlay" id="celebrate-overlay" role="dialog" aria-modal="true" aria-label="הציור הושלם">
   <div class="celebrate-box">
-    <div style="font-size: 64px; margin-bottom: 8px;">🎨✨</div>
+    <div class="finished-painting">
+      <img id="finished-picture" alt="">
+      <svg id="picture-reaction" viewBox="0 0 200 150" aria-hidden="true"></svg>
+    </div>
     <div class="celebrate-title">ציור מושלם!</div>
     <div class="celebrate-sub" id="celebrate-text">ציירתם את כל האותיות והציור התעורר לחיים!</div>
     <div id="painter-stars" aria-label="כוכבים"></div><button type="button" class="celebrate-btn" id="painter-finish">ממשיכים במסע ←</button>

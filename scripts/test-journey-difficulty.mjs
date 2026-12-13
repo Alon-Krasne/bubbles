@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { applyJourneyOrder, createJourneyOrder } from '../prototype/shared/journey-order.mjs';
-import { selectMagicHouseLevelRequests } from '../prototype/shared/magic-house-variation.mjs';
-import { MAGIC_HOUSE_REQUESTS } from '../prototype/shared/magic-house-content.mjs';
 import { getPainterWord, getPainterWordPool } from '../prototype/shared/painter-content.mjs';
 import { REEF_JOURNEY_STAGES, TRAIL_STAGES, getGameLevel } from '../prototype/shared/trail-catalog.mjs';
 import { drawVocabularyRound, vocabularyDeckKey } from '../prototype/shared/vocabulary-deck.mjs';
@@ -15,14 +13,15 @@ const seeded = seed => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>
 
 for (let seed = 1; seed <= 100; seed++) {
   const forest = applyJourneyOrder(TRAIL_STAGES, createJourneyOrder(TRAIL_STAGES, seeded(seed)));
-  const journey = [...forest, ...REEF_JOURNEY_STAGES];
+  const reef = applyJourneyOrder(REEF_JOURNEY_STAGES, createJourneyOrder(REEF_JOURNEY_STAGES, seeded(seed + 1000)));
+  const journey = [...forest, ...reef];
   assert.deepEqual(journey.map(stage => stage.difficultyRank), expectedRanks);
   assert.deepEqual(journey.map(stage => getGameLevel(stage.game, stage.level).difficultyRank), expectedRanks);
 }
 
 const memoryPairs = gameLevels('memory').map(level => level.pairs);
 assert.ok(nondecreasing(memoryPairs));
-assert.deepEqual([...new Set(memoryPairs.slice(-8))], [9, 10, 12]);
+assert.deepEqual([...new Set(memoryPairs.slice(-6))], [9, 10, 12]);
 assert.equal(getGameLevel('memory', REEF_JOURNEY_STAGES[0].level).pairs, 9);
 
 const shops = gameLevels('shop');
@@ -49,20 +48,11 @@ for (const language of ['en', 'he']) {
   }
 }
 
-const requests = new Map(MAGIC_HOUSE_REQUESTS.map(request => [request.id, request]));
-const isCompound = id => requests.get(id).targets.length > 1;
-for (const level of gameLevels('house').filter(level => level.difficultyRank > 5)) {
-  let previousIds = null;
-  for (let seed = 1; seed <= 30; seed++) {
-    const selected = selectMagicHouseLevelRequests(level, previousIds, seeded(seed));
-    assert.equal(selected.length, 6);
-    assert.ok(selected.some(isCompound));
-    if (level.difficultyRank >= 7) assert.ok(selected.some(id => ['request-8', 'request-9', 'request-10'].includes(id)));
-    if (level.difficultyRank === 8) assert.ok(isCompound(selected[0]));
-    const targets = selected.flatMap(id => requests.get(id).targets);
-    assert.equal(new Set(targets.map(target => target.objectId)).size, targets.length);
-    previousIds = selected;
-  }
+for (const game of ['bubbles', 'hungry']) {
+  const levels = gameLevels(game);
+  assert.equal(levels.length, 12);
+  assert.ok(nondecreasing(levels.map(level => level.choiceCount)));
+  assert.deepEqual([...new Set(levels.filter(level => level.difficultyRank > 5).map(level => level.choiceCount))], [5]);
 }
 
 const poolIds = new Set(route.flatMap(stage => {

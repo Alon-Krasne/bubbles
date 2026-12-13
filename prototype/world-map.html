@@ -4,13 +4,15 @@
   <script src="./shared/time-of-day.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>עולם הבועות - אבטיפוס</title>
+  <title>מי יוצא להרפתקה?</title>
+  <link rel="icon" type="image/png" href="../journey.png">
+  <link rel="apple-touch-icon" href="../journey.png">
   <link rel="stylesheet" href="./world-map.css">
   <link rel="stylesheet" href="./gallery.css">
 </head>
 <body data-prototype="unified-world-map" data-loading>
   <div class="world-loading" role="status">טוענים את המסע…</div>
-  <main class="world" id="world" aria-label="מפת עולם הבועות" aria-hidden="true" inert>
+  <main class="world" id="world" aria-label="מפת המסע" aria-hidden="true" inert>
     <div class="map-canvas">
       <header class="world-chrome">
         <button class="profile-button" id="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu">
@@ -36,14 +38,32 @@
           </div>
         </div>
 
-        <div class="world-title" aria-label="עולם הבועות">
-          <strong>עולם הבועות</strong>
+        <div class="world-title">
+          <strong></strong>
           <span id="journey-label">המסע של לוטם</span>
         </div>
 
         <div class="world-actions">
-          <button id="gallery-button" class="destinations-nav-button" type="button">הגלריה שלי 🖼️</button>
-          <button id="forest-stories-button" class="destinations-nav-button" type="button" hidden>סיפורי המסע ▶</button>
+          <button id="free-play-button" class="destinations-nav-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 5h10q3 0 4 5l1 7q-1 4-4 1l-3-3H9l-3 3q-3 3-4-1l1-7q1-5 4-5Z"/>
+              <path d="M6 10h4M8 8v4M15 11h.1M18 9h.1"/>
+            </svg>
+            משחק חופשי
+          </button>
+          <button id="gallery-button" class="destinations-nav-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="18" rx="3"/>
+              <circle cx="8" cy="9" r="2"/><path d="m3 18 5-4 3 2 5-6 6 7"/>
+            </svg>
+            הגלריה שלי
+          </button>
+          <button id="forest-stories-button" class="destinations-nav-button" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><path fill="currentColor" d="m10 8 6 4-6 4Z"/>
+            </svg>
+            סיפורי המסע
+          </button>
           <div class="star-total" aria-label="8 מתוך 45 כוכבים">
             <span aria-hidden="true">★</span>
             <strong id="star-total">8</strong>
@@ -132,18 +152,22 @@
     </div>
   </main>
 
+  <dialog id="free-play" aria-labelledby="free-title">
+    <button id="free-close" type="button" aria-label="חזרה למפה">×</button>
+    <h2 id="free-title">במה נשחק?</h2>
+    <div id="free-games"></div>
+  </dialog>
+
   <section class="profile-gate" id="profile-gate" aria-label="בחירת ילד או ילדה" hidden>
-    <div class="gate-sky" aria-hidden="true">
-      <span class="gate-cloud gate-cloud-one"></span>
-      <span class="gate-cloud gate-cloud-two"></span>
-      <span class="gate-star gate-star-one">★</span>
-      <span class="gate-star gate-star-two">★</span>
-      <span class="gate-star gate-star-three">★</span>
-    </div>
     <div class="gate-content">
       <header class="gate-heading">
-        <span class="gate-kicker">הרפתקה חדשה מתחילה</span>
-        <h1>מי יוצא להרפתקה?</h1><p>בחרו את עצמכם כדי לצאת למסע.</p>
+        <svg class="gate-sprout" viewBox="0 0 200 50" aria-hidden="true">
+          <path fill="#ffdc82" d="M0 33 71 31 85 33 71 35ZM200 33 129 31 115 33 129 35ZM52 24l3 6 6 3-6 3-3 6-3-6-6-3 6-3ZM148 24l3 6 6 3-6 3-3 6-3-6-6-3 6-3Z"/>
+          <path fill="#a7e974" stroke="#285543" stroke-width="2" d="M99 38Q77 40 73 16Q96 14 99 38M101 33Q99 6 128 4Q128 32 101 33"/>
+          <path stroke="#4b903e" stroke-width="3" stroke-linecap="round" fill="none" d="M101 44Q99 31 117 16M100 42 84 26"/>
+          <path fill="#ffdf75" d="M92 1q1 8 9 10-8 1-9 10-2-9-9-10 7-2 9-10"/>
+        </svg>
+        <h1>מי יוצא להרפתקה?</h1>
       </header>
       <div class="gate-profile-list" id="gate-profile-list"></div>
       <button class="add-profile-button" id="add-profile-button" type="button">

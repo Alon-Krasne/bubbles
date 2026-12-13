@@ -1,8 +1,18 @@
 import { getDestinationGameLevels, REEF_JOURNEY_STAGES, TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
+import { FOREST_CHARACTERS } from '../prototype/shared/destinations.mjs';
 
 export const ACTIVITY_MESSAGE_VERSION = 1;
 
-export type HostedActivityId = 'memory-garden' | 'listening-shop' | 'magic-reveal' | 'magic-painter';
+const gameByActivity = {
+  'memory-garden': 'memory',
+  'listening-shop': 'shop',
+  'magic-reveal': 'reveal',
+  'magic-painter': 'painter',
+  'bubble-pop': 'bubbles',
+  'hungry-companion': 'hungry',
+} as const;
+type CompanionActivity = 'bubble-pop' | 'hungry-companion';
+export type HostedActivityId = keyof typeof gameByActivity;
 export type ProfileLanguage = 'en' | 'he';
 export type ProfileCharacter = 'princess' | 'dinosaur' | 'puppy' | 'unicorn';
 
@@ -16,6 +26,8 @@ const PROFILE_EMOJI_BY_CHARACTER: Record<ProfileCharacter, string> = {
 const PROFILE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
 export interface HostedActivityContext {
+  companionGame: { activity: CompanionActivity; companion: string; rank: number } | null;
+  freePlay: boolean;
   activityId: HostedActivityId;
   levelId: string;
   profileId: string;
@@ -49,18 +61,17 @@ export function readHostedActivityContext(): HostedActivityContext | null {
   const profileCharacter = params.get('profileCharacter');
   const stageId = Number(params.get('stage'));
   const destination = params.get('destination');
-  const supportedActivities = new Set<HostedActivityId>(['memory-garden', 'listening-shop', 'magic-reveal', 'magic-painter']);
+  const freePlay = params.get('mode') === 'free';
   const supportedLanguages = new Set<ProfileLanguage>(['en', 'he']);
   const supportedCharacters = new Set<ProfileCharacter>(['princess', 'dinosaur', 'puppy', 'unicorn']);
-  const gameByActivity = { 'memory-garden': 'memory', 'listening-shop': 'shop', 'magic-reveal': 'reveal', 'magic-painter': 'painter' } as const;
-  const game = gameByActivity[activityId as HostedActivityId];
   const destinationValid = destination === 'wonder' || destination === 'forest' || destination === 'reef';
   const levels = destinationValid ? getDestinationGameLevels(destination) : null;
   const route = destination === 'reef' ? REEF_JOURNEY_STAGES : TRAIL_STAGES;
+  const slot = route.find(stage => stage.id === stageId);
 
   if (!destinationValid
     || host !== 'world-map'
-    || !supportedActivities.has(activityId as HostedActivityId)
+    || !activityId
     || !levelId
     || !profileId
     || profileId.length > 64
@@ -72,14 +83,28 @@ export function readHostedActivityContext(): HostedActivityContext | null {
     || !supportedLanguages.has(profileLanguage as ProfileLanguage)
     || !supportedCharacters.has(profileCharacter as ProfileCharacter)
     || !Number.isInteger(stageId)
-    || !route.some(stage => stage.id === stageId)
-    || !levels?.[game]?.some(level => level.id === levelId)
-    || (destination === 'reef' && !route.some(stage => stage.id === stageId && stage.level === levelId && stage.activity === activityId))
+    || !slot
     || PROFILE_EMOJI_BY_CHARACTER[profileCharacter as ProfileCharacter] !== profileEmoji) {
     throw new Error('Invalid hosted activity context');
   }
 
+  const game = gameByActivity[activityId as HostedActivityId];
+  const level = game ? levels[game].find((candidate: { id: string }) => candidate.id === levelId) : null;
+  if (!game || !level || level.difficultyRank !== slot.difficultyRank) {
+    throw new Error('Invalid hosted activity context');
+  }
+
+  let companionGame: HostedActivityContext['companionGame'] = null;
+  if (activityId === 'bubble-pop' || activityId === 'hungry-companion') {
+    const companion = params.get('companion');
+    if (!companion || !Object.keys(FOREST_CHARACTERS).includes(companion)) {
+      throw new Error('Invalid companion activity context');
+    }
+    companionGame = { activity: activityId, companion, rank: level.difficultyRank };
+  }
   return {
+    companionGame,
+    freePlay,
     activityId: activityId as HostedActivityId,
     levelId,
     profileId,

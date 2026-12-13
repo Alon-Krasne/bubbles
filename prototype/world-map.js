@@ -1,4 +1,5 @@
 import { openGallery } from './gallery.js';
+import { freePlayStages } from './shared/companion-games.mjs';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -358,7 +359,9 @@ function loadJourneyStages() {
     : null;
   mapWorld = !visitingCompletedForest && progress.character && hasFinishedWorldHandoff(progress, reefProgress)
     ? 'reef' : activeDestination;
-  screenStages = mapWorld === 'reef' ? REEF_JOURNEY_STAGES : stages;
+  screenStages = mapWorld === 'reef'
+    ? applyJourneyOrder(REEF_JOURNEY_STAGES, reefProgress.stageOrder)
+    : stages;
   world.dataset.mapWorld = mapWorld;
   const hash = mapWorld === 'reef' ? '#reef' : '';
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
@@ -571,8 +574,8 @@ function selectStage(stage) {
   const profile = getProfile();
   const stars = stageStars(stage);
   renderActivityIcon(panelIcon, stage);
-  panelKicker.textContent = `${stage.gameLabel} · ${stage.difficultyLabel} · שלב ${stage.id} · ${languageOptions[profile.learningLanguage].label}`;
-  panelTitle.textContent = stage.title;
+  panelKicker.textContent = `שלב ${stage.id} · ${stage.difficultyLabel} · ${languageOptions[profile.learningLanguage].label}`;
+  panelTitle.textContent = stage.gameLabel;
   panelDescription.textContent = stage.description;
   panelStars.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
   panelStars.setAttribute('aria-label', `${stars} מתוך 3 כוכבים`);
@@ -599,9 +602,8 @@ function updateWorldDestinationChrome() {
   forestStoriesButton.hidden = activeDestination !== 'forest';
   const titleEl = document.querySelector('.world-title strong');
   const journeyEl = document.getElementById('journey-label');
-  if (titleEl) {
-    titleEl.textContent = MAP_WORLD_TITLES[mapWorld];
-  }
+  titleEl.textContent = MAP_WORLD_TITLES[mapWorld];
+  if (profileGate.hidden) document.title = titleEl.textContent;
   if (journeyEl) {
     if (activeDestination === 'forest') {
       const friendId = forestProgress[profile.id]?.character;
@@ -670,6 +672,7 @@ function renderJourneyFrontier() {
 }
 
 function openForestCharacterPicker() {
+  document.title = document.getElementById('forest-picker-title').textContent;
   forestCharacterPicker.hidden = false;
   world.inert = true;
   world.setAttribute('aria-hidden', 'true');
@@ -875,6 +878,7 @@ function renderGateProfiles() {
   profiles.forEach((profile) => {
     const card = document.createElement('article');
     card.className = 'gate-profile-card';
+    card.dataset.avatar = profile.character;
 
     const chooseButton = document.createElement('button');
     chooseButton.type = 'button';
@@ -888,7 +892,10 @@ function renderGateProfiles() {
     name.textContent = profile.name;
     const language = document.createElement('span');
     language.textContent = languageOptions[profile.learningLanguage].learningLabel;
-    chooseButton.append(image, name, language);
+    const portrait = document.createElement('div');
+    portrait.className = 'gate-portrait';
+    portrait.append(image);
+    chooseButton.append(portrait, name, language);
     chooseButton.addEventListener('click', () => enterTrail(profile.id));
 
     const editButton = document.createElement('button');
@@ -896,7 +903,10 @@ function renderGateProfiles() {
     editButton.className = 'gate-profile-edit';
     editButton.title = `הגדרות של ${profile.name}`;
     editButton.setAttribute('aria-label', `הגדרות של ${profile.name}`);
-    editButton.textContent = '⚙';
+    editButton.innerHTML = `<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path d="M10 2h4l.8 2.6 1.8 1 2.6-.5 2 3.5-1.8 2V13l1.8 2.3-2 3.5-2.6-.6-1.8 1.1L14 22h-4l-.8-2.7-1.8-1.1-2.6.6-2-3.5L4.6 13v-2.4l-1.8-2 2-3.5 2.6.5 1.8-1Z"/>
+      <circle cx="12" cy="12" r="3.4"/>
+    </svg>`;
     editButton.addEventListener('click', () => openProfileEditor(profile.id));
     card.append(chooseButton, editButton);
     gateProfileList.append(card);
@@ -905,6 +915,7 @@ function renderGateProfiles() {
 
 function openGate() {
   closeProfileMenu();
+  document.title = profileGate.querySelector('h1').textContent;
   profileGate.hidden = false;
   world.inert = true;
   world.setAttribute('aria-hidden', 'true');
@@ -1016,7 +1027,9 @@ function getEditedTrack() {
   if (world === 'reef') {
     const reef = readReefRoute(profile, saveStorage);
     return {
-      profile, world, stages: REEF_JOURNEY_STAGES, offset: FIRST_REGION_LENGTH,
+      profile, world,
+      stages: reef?.stageOrder ? applyJourneyOrder(REEF_JOURNEY_STAGES, reef.stageOrder) : REEF_JOURNEY_STAGES,
+      offset: FIRST_REGION_LENGTH,
       progress: reef ?? createTrackProgress(1, REEF_JOURNEY_STAGES.length),
       needsHandoff: !hasFinishedWorldHandoff(forestProgress[profile.id], reef),
     };
@@ -1144,6 +1157,7 @@ function clearProfileRounds(profileId, destination = null, language = null) {
     const isActivityDeck = destinations.some(place => languages.some(lang => (
       key === `shop-decks-${place}-${lang}-${profileId}`
       || key.startsWith(`painter-deck-${profileId}-${place}-${lang}-`)
+      || key.startsWith(`companion-deck-${profileId}-${place}-${lang}-`)
       || key.startsWith(`reveal-deck-${profileId}-${place}-${lang}-`)
       || (place === 'reef' && key.startsWith(`${houseHistoryPrefix}reef-house-`) && key.endsWith(`:${lang}`))
     )));
@@ -1285,14 +1299,56 @@ function confirmProfileDeletion() {
   openGate();
 }
 
+const freePlay = document.getElementById('free-play');
+const freeGames = document.getElementById('free-games');
+function openFreePlay() {
+  closeProfileMenu();
+  const companion = 'forest/companion-' + getRouteProgress().character;
+  const artwork = {
+    bubbles: companion,
+    hungry: companion,
+    painter: 'painter/cat',
+    shop: 'shop/sunlit-shop',
+    memory: 'sunlit-garden',
+    reveal: 'reveal/dragon-library',
+  };
+  freeGames.replaceChildren(...freePlayStages(screenStages, getCurrentStage()).map(stage => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.dataset.game = stage.game;
+    const picture = document.createElement('img');
+    picture.src = './assets/' + artwork[stage.game] + '.webp';
+    picture.alt = '';
+    const preview = document.createElement('div');
+    preview.className = 'free-preview';
+    preview.setAttribute('aria-hidden', 'true');
+    preview.append(picture);
+    const name = document.createElement('span');
+    name.textContent = stage.gameLabel;
+    card.append(preview, name);
+    card.onclick = () => {
+      freePlay.close();
+      launchActivity(stage, true);
+    };
+    return card;
+  }));
+  freePlay.showModal();
+}
+document.getElementById('free-play-button').onclick = openFreePlay;
+document.getElementById('free-close').onclick = () => freePlay.close();
+
 function launchSelectedStage() {
   if (!selectedStage || !canPlayStage(selectedStage)) {
     return;
   }
 
-  const stage = selectedStage;
+  launchActivity(selectedStage, false);
+}
+
+function launchActivity(stage, practice) {
   const profile = getProfile();
   activeLaunch = {
+    practice,
     stageId: stage.id,
     activityId: stage.activity,
     levelId: stage.level,
@@ -1306,7 +1362,7 @@ function launchSelectedStage() {
   const launch = activeLaunch;
   setWorldInteractionLocked(true);
   setJourneyCharacter(launchCharacter, profile, launch.destination);
-  document.getElementById('launch-title').textContent = stage.title;
+  document.getElementById('launch-title').textContent = practice ? stage.gameLabel : stage.title;
   launchOverlay.classList.add('is-visible');
   launchOverlay.setAttribute('aria-hidden', 'false');
 
@@ -1333,6 +1389,10 @@ function loadActivity(launch, entry) {
     profileCharacter: launch.profileCharacter,
     destination: launch.destination,
   });
+  if (launch.practice) params.set('mode', 'free');
+  if (launch.activityId === 'bubble-pop' || launch.activityId === 'hungry-companion') {
+    params.set('companion', getRouteProgress().character);
+  }
   launchStartedAt = performance.now();
   activityFrame.src = `${entry}?${params}`;
 }
@@ -1364,6 +1424,8 @@ function closeActivity() {
     window.clearTimeout(launchTimer);
     launchTimer = null;
   }
+  launchOverlay.classList.remove('is-visible');
+  launchOverlay.setAttribute('aria-hidden', 'true');
   activityOverlay.classList.remove('is-visible');
   activityOverlay.setAttribute('aria-hidden', 'true');
   activityFrame.removeAttribute('src');
@@ -1479,6 +1541,12 @@ function handleActivityMessage(event) {
     && message.profileId === activeLaunch.profileId;
   if (!matchesLaunch) {
     throw new Error('Activity result does not match the active world-map stage');
+  }
+
+  if (activeLaunch.practice && (message.type === 'bubbles.activity.exit' || message.type === 'bubbles.activity.complete')) {
+    closeActivity();
+    openFreePlay();
+    return;
   }
 
   if (message.type === 'bubbles.activity.exit') {
@@ -1643,6 +1711,7 @@ document.addEventListener('keydown', (event) => {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
   if (event.key === 'Escape') {
+    if (freePlay.open) return;
     if (!forestMilestoneDialog.hidden) {
       closeForestMilestone();
       return;
@@ -1660,7 +1729,9 @@ document.addEventListener('keydown', (event) => {
       return;
     }
     if (activeLaunch) {
+      const practice = activeLaunch.practice;
       closeActivity();
+      if (practice) openFreePlay();
       return;
     }
     closeProfileMenu();

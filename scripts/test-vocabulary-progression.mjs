@@ -23,7 +23,7 @@ const route = [...TRAIL_STAGES, ...REEF_JOURNEY_STAGES];
 for (const language of ['en', 'he']) {
   const reachable = new Set();
   for (const stage of route) {
-    if (stage.game === 'house') continue;
+    if (stage.game === 'bubbles' || stage.game === 'hungry') continue;
     const level = getGameLevel(stage.game, stage.level);
     const pool = stage.game === 'painter' ? getPainterWordPool(level, language) : getVocabularyPool({
       pool: stage.game === 'shop' ? level.itemPool : level.wordPool,

@@ -1,6 +1,7 @@
 // Run against the built app on the temporary D1 server in serve-save-test.mjs.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { playBubbleStage } from './play-bubble-stage.mjs';
 
 const origin = 'http://127.0.0.1:8788';
 const profileId = `reef-qa-${Date.now()}`;
@@ -57,10 +58,11 @@ async function finishPainter() {
 function returnWithKeyboard(back) {
   const focused = evaluate(`(() => {
     const activity = document.querySelector('#activity-frame').contentDocument;
-    activity.querySelector('${back}').focus();
-    return activity.activeElement.id;
+    const button = activity.querySelector('${back}');
+    button.focus();
+    return activity.activeElement === button;
   })()`);
-  assert.equal(focused, back.slice(1), 'The activity return control receives keyboard focus');
+  assert.equal(focused, true, 'The activity return control receives keyboard focus');
   browser('press', 'Enter');
   browser('wait', '--fn', "!document.querySelector('#activity-overlay').classList.contains('is-visible')");
   assert.equal(evaluate('document.activeElement.id'), 'play-button');
@@ -154,11 +156,23 @@ try {
   playToEnd();
   browser('wait', '--fn', "document.querySelector('#forest-milestone-video').ended");
   assert.deepEqual(readReef().seenVideos, ['bridge-forest-reef', 'reef-video-01']);
+  assert.equal(readReef().stageOrder.length, 36, 'Reef generates a shuffled 36-stage order on unlock');
   browser('click', '#forest-milestone-play-btn');
   browser('wait', '--fn', "document.querySelector('#forest-milestone-dialog').hidden");
 
   const forestBefore = evaluate(`window.bubblesSaveClient.getItem('forest-route-${profileId}-en')`);
   assert.equal(JSON.parse(forestBefore).seenVideos.includes('forest-video-08'), false);
+  evaluate(`(async () => {
+    const { REEF_JOURNEY_STAGES } = await import('/prototype/shared/trail-catalog.mjs');
+    const reefKey = 'reef-route-${profileId}-en';
+    const reef = JSON.parse(window.bubblesSaveClient.getItem(reefKey));
+    reef.stageOrder = REEF_JOURNEY_STAGES.map(stage => stage.id);
+    window.bubblesSaveClient.setItem(reefKey, JSON.stringify(reef));
+    await window.bubblesSaveClient.flush();
+    return true;
+  })()`);
+  browser('reload');
+  enterJourney();
   browser('click', '#forest-stories-button');
   browser('select', '#forest-story-select', 'forest-video-08');
   assert.equal(storyId(), 'forest-video-08', 'Earlier stories remain available in the journey album');
@@ -204,7 +218,7 @@ try {
   assert.equal(browser('is', 'enabled', '.world-stage[data-stage="72"]').trim(), 'false');
   for (const [stage, ready, back] of [
     [38, '#shop-screen.active', '#shop-level-list-btn'],
-    [39, '.object-button', '#trail-back-button'],
+    [39, '.pop-choice', '.friend-back'],
     [40, '#reveal-keyboard button', '#reveal-back'],
     [41, '#paint-canvas', '#painter-back'],
   ]) {
@@ -212,6 +226,7 @@ try {
     browser('click', '#play-button');
     browser('wait', '#activity-overlay.is-visible');
     browser('wait', '--fn', `document.querySelector('#activity-frame').contentDocument?.querySelector('${ready}')`);
+    if (stage === 39) playBubbleStage(browser, 'en', 1);
     returnWithKeyboard(back);
   }
   assert.equal(readReef().currentStage, 5, 'Exiting a game leaves progress at the same stop');
@@ -235,19 +250,23 @@ try {
 
   const readMemoryDeck = language => evaluate(`Object.entries(JSON.parse(localStorage.getItem('bubble_memory_word_decks_v1'))['${profileId}'])
     .find(([key]) => key.startsWith('reef-memory-1:') && key.endsWith(':${language}'))[1]`);
-  const readHouseHistory = language => evaluate(`JSON.parse(localStorage.getItem('magic-house-previous-requests-v1:${profileId}:reef-house-1:${language}'))`);
   const englishMemoryDeck = readMemoryDeck('en');
-  const englishHouseHistory = readHouseHistory('en');
+  const englishProgress = readReef();
   assert.ok(englishMemoryDeck.previous.length > 0);
-  assert.ok(englishHouseHistory.length > 0);
+  assert.equal(englishProgress.progress[3], 3);
   evaluate(`(async () => {
     const saves = window.bubblesSaveClient;
     const { markReefStorySeen, completeReefStage } = await import('/prototype/shared/reef-progress.mjs');
+    const { REEF_JOURNEY_STAGES } = await import('/prototype/shared/trail-catalog.mjs');
     const forest = JSON.parse(saves.getItem('forest-route-${profileId}-en'));
     saves.setItem('forest-route-${profileId}-he', JSON.stringify({ ...forest, seenVideos: forest.unlockedVideos }));
     const profile = { id: '${profileId}', learningLanguage: 'he' };
     for (const story of ['bridge-forest-reef', 'reef-video-01']) markReefStorySeen(profile, story, saves);
     for (const stage of [1, 2]) completeReefStage(profile, stage, 3, saves);
+    const heReef = JSON.parse(saves.getItem('reef-route-${profileId}-he'));
+    if (!Array.isArray(heReef.stageOrder) || heReef.stageOrder.length !== 36) throw new Error('Expected shuffled Hebrew Reef stageOrder');
+    heReef.stageOrder = REEF_JOURNEY_STAGES.map(stage => stage.id);
+    saves.setItem('reef-route-${profileId}-he', JSON.stringify(heReef));
     await saves.flush();
     return true;
   })()`);
@@ -257,18 +276,26 @@ try {
   browser('click', '.save-profile-button');
   for (const [stage, ready, back] of [
     [37, '.memory-card', '#memory-back-btn'],
-    [39, '.object-button', '#trail-back-button'],
+    [39, '.pop-choice', '.friend-back'],
   ]) {
     browser('click', `.world-stage[data-stage="${stage}"]`);
     browser('click', '#play-button');
     browser('wait', '#activity-overlay.is-visible');
     browser('wait', '--fn', `document.querySelector('#activity-frame').contentDocument?.querySelector('${ready}')`);
+    if (stage === 39) playBubbleStage(browser, 'he', 1);
     returnWithKeyboard(back);
   }
   assert.ok(readMemoryDeck('he').previous.length > 0);
-  assert.ok(readHouseHistory('he').length > 0);
+  const readHebrewReef = () => evaluate(`JSON.parse(window.bubblesSaveClient.getItem('reef-route-${profileId}-he'))`);
+  assert.equal(readHebrewReef().currentStage, 3);
+  browser('click', '#play-button');
+  browser('wait', '#activity-overlay.is-visible');
+  playBubbleStage(browser, 'he');
+  browser('wait', '--fn', "!document.querySelector('#activity-overlay').classList.contains('is-visible')");
+  assert.equal(readHebrewReef().currentStage, 4);
+  assert.equal(readHebrewReef().progress[3], 3);
   assert.deepEqual(readMemoryDeck('en'), englishMemoryDeck);
-  assert.deepEqual(readHouseHistory('en'), englishHouseHistory);
+  assert.deepEqual(readReef(), englishProgress);
 
   const resetId = `${profileId}-reset`;
   const resetReef = () => evaluate(`JSON.parse(window.bubblesSaveClient.getItem('reef-route-${resetId}-en'))`);

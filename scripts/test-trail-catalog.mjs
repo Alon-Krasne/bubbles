@@ -34,12 +34,12 @@ assert.deepEqual(legacyReport, {
   maxStars: 45,
 });
 
-const generatedReport = validateGeneratedTrail({ vocabularyIds, magicRequestIds });
+const generatedReport = validateGeneratedTrail({ vocabularyIds });
 assert.deepEqual(generatedReport, {
   chapterCount: 6,
   stageCount: 36,
   playableStageCount: 36,
-  gameCount: 5,
+  gameCount: 6,
   maxStars: 108,
 });
 
@@ -60,13 +60,17 @@ for (let i = 1; i < stageGames.length; i += 1) {
     currentConsecutive = 1;
   }
 }
-assert.ok(maxConsecutive <= 2, `never more than 2 in a row of the same game (max was ${maxConsecutive})`);
+assert.equal(maxConsecutive, 1, `no consecutive repeats in the default 6-game route (max was ${maxConsecutive})`);
 
-// Six painter activities replace repeated games, one in each chapter.
-const gameCounts = { memory: 7, shop: 8, house: 8, reveal: 7, painter: 6 };
+// Equal count of all six games: one of each in every 6-stage chapter.
+const gameCounts = { memory: 6, shop: 6, bubbles: 6, hungry: 6, reveal: 6, painter: 6 };
 for (const game of Object.keys(gameCounts)) {
   const count = stageGames.filter((g) => g === game).length;
   assert.equal(count, gameCounts[game], `${game} stage count`);
+}
+for (let chapter = 0; chapter < 6; chapter += 1) {
+  const chapterGames = stageGames.slice(chapter * 6, chapter * 6 + 6);
+  assert.equal(new Set(chapterGames).size, 6, `chapter ${chapter + 1} must contain all 6 games once`);
 }
 
 // The source chapters do not repeat a fixed 1-2-3-4 cycle.
@@ -106,11 +110,10 @@ for (const level of GENERATED_GAME_LEVELS.reveal) {
   }
 }
 
-for (const level of GENERATED_GAME_LEVELS.house) {
-  assert.ok(
-    level.requestIds.length > level.requestCount,
-    `${level.id} must choose from more room requests than it plays so consecutive sessions can vary objects and destinations`,
-  );
+for (const game of ['bubbles', 'hungry']) {
+  const choices = GENERATED_GAME_LEVELS[game].map((level) => level.choiceCount);
+  assert.ok(choices.every((count, index) => index === 0 || count >= choices[index - 1]), `${game} choice count must not drop`);
+  assert.deepEqual([...new Set(choices)], [3, 4, 5], `${game} grows from 3 to 4 to 5 choices across Forest`);
 }
 
 assert.throws(() => createMagicHouseLevel({
@@ -129,7 +132,7 @@ assert.deepEqual(LANGUAGE_POLICIES.english, {
   target: 'english-without-answer-image',
 });
 assert.deepEqual(LANGUAGE_POLICIES.hebrew, {
-  prompt: 'spoken-hebrew',
+  prompt: 'written-hebrew',
   choices: 'semantic-images',
   target: 'hebrew-without-answer-image',
 });
@@ -166,26 +169,6 @@ for (const level of GENERATED_GAME_LEVELS.shop) {
 for (const game of Object.keys(gameCounts)) {
   assert.equal(GENERATED_GAME_LEVELS[game].length, gameCounts[game], `${game} level count`);
 }
-
-// Magic House difficulty must live in its parameters, not only in the rank
-// label: every step up must add requests, add objects, or take help away.
-const houseByRank = new Map();
-for (const level of GENERATED_GAME_LEVELS.house) {
-  houseByRank.set(level.difficultyRank, level);
-}
-const houseRanks = [...houseByRank.keys()].sort((a, b) => a - b);
-for (let index = 1; index < houseRanks.length; index += 1) {
-  const previous = houseByRank.get(houseRanks[index - 1]);
-  const current = houseByRank.get(houseRanks[index]);
-  const harder = current.requestCount > previous.requestCount
-    || current.drawerSize > previous.drawerSize
-    || current.maxHelpLevel < previous.maxHelpLevel;
-  assert.ok(harder, `Magic House rank ${houseRanks[index]} must be harder than rank ${houseRanks[index - 1]}`);
-}
-assert.ok(
-  houseByRank.get(5).maxHelpLevel < houseByRank.get(4).maxHelpLevel,
-  'the championship Magic House round must remove help that rank 4 still offers',
-);
 
 // Stage markers are laid out in percentage space on a map that is wider than it
 // is tall, so weight Y before checking that no two stops can visually overlap.

@@ -4,7 +4,9 @@
   <script type="module" src="./prototype/shared/time-of-day.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>בועות!</title>
+    <title>מי יוצא להרפתקה?</title>
+    <link rel="icon" type="image/png" href="/journey.png">
+    <link rel="apple-touch-icon" href="/journey.png">
     <script>
         const entryParams = new URLSearchParams(window.location.search);
         if (entryParams.get('host') !== 'world-map') {
@@ -16,6 +18,7 @@
 </head>
 <body>
     <div id="game-container">
+        <div id="companion-screen" class="screen"></div>
         <div id="magic-painter-screen" class="screen"></div>
         <div id="magic-reveal-screen" class="screen"></div>
         <!-- Game Select Screen -->
