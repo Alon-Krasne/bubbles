@@ -7,10 +7,7 @@ const copies = [
   ['src/assets/fonts', 'dist/src/assets/fonts'],
   ['src/assets/memory/memory-garden-map-bg-v2.png', 'dist/src/assets/memory/memory-garden-map-bg-v2.png'],
   ['src/assets/memory/moonlit-trail-map.webp', 'dist/src/assets/memory/moonlit-trail-map.webp'],
-  ['src/assets/characters/princess', 'dist/src/assets/characters/princess'],
-  ['src/assets/characters/dinosaur', 'dist/src/assets/characters/dinosaur'],
-  ['src/assets/characters/puppy', 'dist/src/assets/characters/puppy'],
-  ['src/assets/characters/unicorn', 'dist/src/assets/characters/unicorn'],
+  ['src/assets/characters', 'dist/src/assets/characters'],
 ];
 
 copies.forEach(([source, destination]) => {

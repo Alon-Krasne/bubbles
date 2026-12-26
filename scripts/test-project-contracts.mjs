@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 
+import { CHARACTERS } from '../prototype/shared/characters.mjs';
 import { buildCatalogEntries, renderCatalogModule } from './generate-vocabulary-catalog.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -15,6 +16,17 @@ for (const file of ['index.html', 'prototype/world-map.html', 'prototype/magic-h
   const html = read(file).match(/<html\b[^>]*>/i)?.[0] ?? '';
   assert.match(html, /\blang=["']he["']/i, `${file} must set the document language to Hebrew`);
   assert.match(html, /\bdir=["']rtl["']/i, `${file} must use right-to-left document direction`);
+}
+
+const characterPoses = ['celebrate_1', 'celebrate_2', 'idle_1', 'idle_2', 'walk_1', 'walk_2', 'walk_3'];
+const characterFiles = readdirSync(resolve(root, 'src/assets/characters'), { recursive: true })
+  .filter(file => file.endsWith('.webp')).sort();
+assert.deepEqual(characterFiles,
+  Object.keys(CHARACTERS).flatMap(id => characterPoses.map(pose => `${id}/${id}_${pose}.webp`)).sort(),
+  'Every selectable character needs all seven poses, and every character folder must be selectable');
+const lobby = read('index.html');
+for (const id of Object.keys(CHARACTERS)) {
+  assert.equal(lobby.split(`data-figure="${id}"`).length - 1, 2, `Both bubble players must be able to choose ${id}`);
 }
 
 const browserSpeechNames = new Set(['SpeechSynthesisUtterance', 'speechSynthesis']);
@@ -33,4 +45,4 @@ for (const directory of ['src', 'prototype']) {
     visit(source);
   }
 }
-console.log('Generated vocabulary, Hebrew document direction, and recorded-speech policy passed.');
+console.log('Generated vocabulary, character art, Hebrew document direction, and recorded-speech policy passed.');

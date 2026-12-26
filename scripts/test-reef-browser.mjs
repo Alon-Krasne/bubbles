@@ -138,7 +138,7 @@ try {
   assert.equal(mapHeight(), forestMapHeight, 'The viewport only scrolls within the active world');
   assert.equal(evaluate("document.querySelector('.map-scroll').scrollHeight"), mapHeight(), 'Reef scrolling ends at the edge of the artwork');
   assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '37');
-  assert.match(evaluate("document.querySelector('#traveller-image').src"), /adva\.webp$/);
+  assert.match(evaluate("getComputedStyle(document.querySelector('.traveller-friend')).backgroundImage"), /reef\/adva\.webp/);
   assert.equal(evaluate("document.querySelector('#star-total-max').textContent"), '/216');
   browser('set', 'viewport', '390', '844');
   browser('wait', '--fn', `(() => {
