@@ -1,5 +1,6 @@
 import { openGallery } from './gallery.js';
 import { freePlayStages } from './shared/companion-games.mjs';
+import { openMagicBridge } from './magic-bridge.js';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -1335,6 +1336,7 @@ function openFreePlay() {
   freePlay.showModal();
 }
 document.getElementById('free-play-button').onclick = openFreePlay;
+freePlay.querySelector('[data-game="bridge"]').onclick = openMagicBridge;
 document.getElementById('free-close').onclick = () => freePlay.close();
 
 function launchSelectedStage() {

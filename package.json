@@ -1,6 +1,6 @@
 {
   "name": "bubbles-game",
-  "version": "7.36.0",
+  "version": "7.37.0",
   "description": "בועות! - A cooperative bubble-catching game for two players",
   "main": "index.html",
   "scripts": {
@@ -59,7 +59,8 @@
     "test:painter-browser": "node scripts/run-painter-acceptance.mjs",
     "test:project-contracts": "node --experimental-strip-types scripts/test-project-contracts.mjs",
     "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:saves && npm run test:trail && npm run test:companions && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
-    "test:storybook": "node docs/visual-explainer/forest-song/sync-storybook.mjs --check"
+    "test:storybook": "node docs/visual-explainer/forest-song/sync-storybook.mjs --check",
+    "test:magic-bridge-browser": "node scripts/test-magic-bridge-browser.mjs"
   },
   "keywords": [
     "game",
