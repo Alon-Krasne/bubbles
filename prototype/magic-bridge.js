@@ -1,38 +1,58 @@
-const crossings = [
-  { width: 6, pieces: 2, planks: [2, 4, 3, 5], landscape: '03', start: 15, message: 'נבט בדרך לאדוה!' },
-  { width: 8, pieces: 2, planks: [2, 5, 3, 6], landscape: '02', start: 103, message: 'ממשיכים יחד!' },
-  { width: 10, pieces: 3, planks: [2, 4, 3, 5], landscape: '05', start: 200, message: 'בדרך לזוהר!' },
-];
-const star = '<svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 20.5 10.8 30 12.3 23 19.3 25 29 16 24.6 7 29 9 19.3 2 12.3 11.5 10.8Z"/></svg>';
-const stars = star.repeat(crossings.length);
-const unit = 6;
-const banks = crossings.map(({width}, i) => ({
-  left: i * 100 + 50 - width * unit / 2,
-  right: i * 100 + 50 + width * unit / 2,
-}));
+import { FREE_PLAY_BRIDGES } from './shared/bridge-levels.mjs';
 
-function scenery() {
+const LANDSCAPES = {
+  forest: ['forest/forest-video-03', 'forest/forest-video-02', 'forest/forest-video-05'],
+  reef: ['reef/reef-video-05', 'reef/reef-video-06', 'reef/reef-video-07'],
+};
+const CHEERS = ['נבט בדרך לאדוה!', 'ממשיכים יחד!', 'בדרך לזוהר!'];
+const star = '<svg class="star" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 20.5 10.8 30 12.3 23 19.3 25 29 16 24.6 7 29 9 19.3 2 12.3 11.5 10.8Z"/></svg>';
+
+// Up to twelve, children can count single slots. Longer gaps are measured in tens.
+function slots(width) {
+  if (width <= 12) return '<i></i>'.repeat(width);
+  const groups = [...Array(Math.floor(width / 10)).fill(10), width % 10].filter(Boolean);
+  return groups.map(size => `<i class="bridge-group" style="flex-grow:${size}"></i>`).join('');
+}
+
+// Every plank in a round shares one scale, so its length always means the same number.
+function layOut(crossings) {
+  const unit = Math.min(6, 54 / Math.max(...crossings.map(({width}) => width)));
+  const banks = crossings.map(({width}, i) => {
+    const middle = i * 100 + 50;
+    const left = middle - width * unit / 2;
+    return { left, right: middle + width * unit / 2, start: left - 20 };
+  });
+  return { unit, banks };
+}
+
+function scenery(crossings, banks) {
   let shore = -15;
   return crossings.map(({width}, i) => {
     const {left, right} = banks[i];
     const island = `<div class="bridge-bank" style="left:${shore}cqw;width:${left - shore}cqw"></div>`;
     shore = right;
     return island + `<div class="bridge-span" style="left:${left}cqw;width:${right - left}cqw">
-      <div class="bridge-slots">${'<i></i>'.repeat(width)}</div>
+      <div class="bridge-slots">${slots(width)}</div>
     </div>`;
   }).join('') + `<div class="bridge-bank" style="left:${shore}cqw;width:86cqw"></div>`;
 }
 
-export function openMagicBridge() {
+export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest', journey = false, onClose = () => {} } = {}) {
+  const { unit, banks } = layOut(crossings);
+  const farBank = banks.at(-1).right;
+  const stars = star.repeat(crossings.length);
   const game = document.createElement('dialog');
   game.id = 'magic-bridge';
   game.setAttribute('aria-label', 'גשר הקסם');
+  game.dataset.world = world;
+  game.classList.toggle('is-long', crossings.some(({width}) => width > 12));
+  game.style.setProperty('--unit', `${unit}cqw`);
   game.innerHTML = `
     <div class="bridge-view" dir="ltr">
-      ${crossings.map(({landscape}) => `<img class="bridge-bg" alt="" src="./assets/forest/forest-video-${landscape}.jpg">`).join('')}
+      ${LANDSCAPES[world].map(landscape => `<img class="bridge-bg" alt="" src="./assets/${landscape}.jpg">`).join('')}
       <div class="bridge-water"></div>
       <div class="bridge-track">
-        ${scenery()}
+        ${scenery(crossings, banks)}
         <img class="bridge-friend nevet" src="./assets/forest/companion-nevet.webp" alt="נבט">
         <img class="bridge-friend adva" src="./assets/forest/companion-adva.webp" alt="אדוה">
         <img class="bridge-friend zohar" src="./assets/forest/companion-zohar.webp" alt="זוהר">
@@ -42,7 +62,7 @@ export function openMagicBridge() {
       <div class="bridge-equation" aria-live="polite"></div>
       <div class="bridge-reward"></div>
     </div>
-    <button class="bridge-back" type="button" aria-label="חזרה למשחק חופשי">×</button>
+    <button class="bridge-back" type="button" aria-label="${journey ? 'חזרה למפה' : 'חזרה למשחק חופשי'}">×</button>
     <div class="bridge-controls">
       <p role="status"></p>
       <button type="button" class="bridge-undo" aria-label="החזרת הקרש האחרון">
@@ -50,15 +70,14 @@ export function openMagicBridge() {
       </button>
       <div class="bridge-tray" dir="ltr"></div>
       <div class="bridge-actions">
-        <button type="button" class="bridge-replay">נשחק שוב</button>
-        <button type="button" class="bridge-more">למשחקים נוספים</button>
+        ${journey ? '' : '<button type="button" class="bridge-replay">נשחק שוב</button>'}
+        <button type="button" class="${journey ? 'bridge-continue' : 'bridge-more'}">${journey ? 'ממשיכים במסע' : 'למשחקים נוספים'}</button>
       </div>
     </div>`;
   const find = selector => game.querySelector(selector);
   const tray = find('.bridge-tray');
   const message = find('p');
   const undo = find('.bridge-undo');
-  const replay = find('.bridge-replay');
   const track = find('.bridge-track');
   const backgrounds = game.querySelectorAll('.bridge-bg');
   const spans = game.querySelectorAll('.bridge-span');
@@ -70,6 +89,7 @@ export function openMagicBridge() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let index;
   let placed;
+  let completed = false;
 
   function setStars(count) {
     counter.setAttribute('aria-label', `${count} מתוך 3 כוכבים`);
@@ -89,13 +109,13 @@ export function openMagicBridge() {
 
   function reset() {
     index = 0;
-    placed = [2];
+    placed = [...crossings[0].initial];
     for (const plank of track.querySelectorAll('button')) plank.remove();
     find('.bridge-reward').replaceChildren();
-    nevet.style.left = crossings[0].start + 'cqw';
-    adva.style.left = '81cqw';
-    zohar.style.left = '285cqw';
-    goal.style.left = '279cqw';
+    nevet.style.left = `${banks[0].start}cqw`;
+    adva.style.left = `${banks[0].right + 12}cqw`;
+    zohar.style.left = `${farBank + 5}cqw`;
+    goal.style.left = `${farBank - 1}cqw`;
     pan(0);
     setStars(0);
     begin();
@@ -217,7 +237,7 @@ export function openMagicBridge() {
     if (missing === 1) {
       message.textContent = swap ? 'נסו להחליף קרש אחד' : 'איזה קרש ישלים את הגשר?';
     } else {
-      message.textContent = missing === 3 ? 'בחרו שלושה קרשים ונגיע לזוהר!' : 'אילו שני קרשים ישלימו את הגשר?';
+      message.textContent = missing === 3 ? 'אילו שלושה קרשים ישלימו את הגשר?' : 'אילו שני קרשים ישלימו את הגשר?';
     }
     if (game.open && !game.querySelector('button:enabled:focus')) {
       tray.querySelector('button:enabled').focus({preventScroll: true});
@@ -247,8 +267,8 @@ export function openMagicBridge() {
   async function cross() {
     game.dataset.phase = 'crossing';
     tray.inert = true;
-    const {start, message: cheer} = crossings[index];
-    message.textContent = cheer;
+    const {start} = banks[index];
+    message.textContent = CHEERS[index];
     const last = index === crossings.length - 1;
     const finish = banks[index].right + (last ? 3 : 0);
     if (!await move(last ? 2000 : 1500, (p, t) => {
@@ -256,8 +276,8 @@ export function openMagicBridge() {
       if (index > 0) walk(adva, start + 10, finish + 12, p, t);
       if (last) {
         pan(index + .5 * p);
-        walk(zohar, 285, 307, p, t);
-        goal.style.left = (279 + p * 12) + 'cqw';
+        walk(zohar, farBank + 5, farBank + 27, p, t);
+        goal.style.left = `${farBank - 1 + p * 12}cqw`;
       }
     }, 600)) return;
     setStars(index + 1);
@@ -270,28 +290,32 @@ export function openMagicBridge() {
       game.dataset.phase = 'complete';
       find('.bridge-reward').innerHTML = stars;
       message.textContent = 'שלושה גשרים, שלושה כוכבים!';
-      replay.focus();
+      completed = true;
+      find('.bridge-actions button').focus();
       return;
     }
-    const next = crossings[index + 1].start;
+    const next = banks[index + 1].start;
     if (!await move(1500, (p, t) => {
       pan(index + p);
       walk(nevet, finish, next, p, t);
-      walk(adva, index === 0 ? 81 : finish + 12, next + 10, p, t);
+      walk(adva, finish + 12, next + 10, p, t);
     })) return;
     index++;
-    placed = [];
+    placed = [...crossings[index].initial];
     begin();
-    tray.querySelector('button').focus({preventScroll: true});
+    tray.querySelector('button:enabled').focus({preventScroll: true});
   }
 
-  find('.bridge-back').onclick = find('.bridge-more').onclick = () => game.close();
+  find('.bridge-back').onclick = find('.bridge-actions button:last-child').onclick = () => game.close();
   undo.onclick = () => {
     placed.pop();
     render();
   };
-  replay.onclick = reset;
-  game.onclose = () => game.remove();
+  if (!journey) find('.bridge-replay').onclick = reset;
+  game.onclose = () => {
+    game.remove();
+    onClose(completed);
+  };
   reset();
   document.body.append(game);
   game.showModal();

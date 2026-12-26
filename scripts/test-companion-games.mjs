@@ -10,7 +10,7 @@ import { readHostedActivityContext } from '../src/hostedActivity.ts';
 
 const forest = applyJourneyOrder(TRAIL_STAGES, createJourneyOrder(TRAIL_STAGES));
 const reef = applyJourneyOrder(REEF_JOURNEY_STAGES, createJourneyOrder(REEF_JOURNEY_STAGES));
-for (const last of TRAIL_STAGES.slice(-6)) {
+for (const last of TRAIL_STAGES.slice(-7)) {
   const profile = { id: 'bridge', learningLanguage: 'he' };
   const stageOrder = TRAIL_STAGES.map(stage => stage.id);
   const index = stageOrder.indexOf(last.id);
@@ -26,8 +26,8 @@ for (const last of TRAIL_STAGES.slice(-6)) {
   }
 }
 for (const stages of [forest, reef]) {
-  assert.equal(stages.length, 36);
-  for (const game of ['bubbles', 'hungry', 'painter', 'shop', 'memory', 'reveal']) {
+  assert.equal(stages.length, 42);
+  for (const game of ['bubbles', 'hungry', 'painter', 'shop', 'memory', 'reveal', 'bridge']) {
     assert.equal(stages.filter(stage => stage.game === game).length, 6);
   }
   for (const stage of stages) {
@@ -35,12 +35,13 @@ for (const stages of [forest, reef]) {
     assert.notEqual(stage.title, 'הבית הקסום');
     const menu = freePlayStages(stages, stage);
     assert.deepEqual(menu.map(s => s.game), ['bubbles', 'hungry', 'painter', 'shop', 'memory', 'reveal']);
-    for (const item of [stage, ...menu]) {
+    const hosted = stage.game === 'bridge' ? menu : [stage, ...menu];
+    for (const item of hosted) {
       assert.equal(item.difficultyRank, stage.difficultyRank);
       const params = new URLSearchParams({
         host: 'world-map', activity: item.activity, level: item.level, stage: item.id,
         profile: 'test', profileName: 'Test', profileEmoji: '🫧', profileCharacter: 'dinosaur',
-        profileLanguage: 'he', companion: 'adva', destination: item.id > 36 ? 'reef' : 'forest',
+        profileLanguage: 'he', companion: 'adva', destination: item.id > TRAIL_STAGES.length ? 'reef' : 'forest',
       });
       if (menu.includes(item)) params.set('mode', 'free');
       globalThis.window = { location: { search: '?' + params } };
@@ -74,4 +75,4 @@ for (const activity of ['bubble-pop', 'hungry-companion']) {
     }
   }
 }
-console.log('PASS: 72 journey stops, all Free Play launches, both languages and eight ranks.');
+console.log('PASS: 84 journey stops, all Free Play launches, both languages and eight ranks.');

@@ -23,7 +23,7 @@ const route = [...TRAIL_STAGES, ...REEF_JOURNEY_STAGES];
 for (const language of ['en', 'he']) {
   const reachable = new Set();
   for (const stage of route) {
-    if (stage.game === 'bubbles' || stage.game === 'hungry') continue;
+    if (['bubbles', 'hungry', 'bridge'].includes(stage.game)) continue;
     const level = getGameLevel(stage.game, stage.level);
     const pool = stage.game === 'painter' ? getPainterWordPool(level, language) : getVocabularyPool({
       pool: stage.game === 'shop' ? level.itemPool : level.wordPool,
@@ -37,13 +37,13 @@ for (const language of ['en', 'he']) {
       assert.ok(pool.every(id => shelf.includes(id)), 'Every requested word has a shelf picture');
     }
     const grades = pool.map(id => words.get(id).difficulty[language]);
-    if (stage.id <= 6) assert.ok(grades.every(grade => grade === 1), `Stage ${stage.id} uses only foundational vocabulary`);
-    if (stage.id <= 12) assert.ok(grades.every(grade => grade <= 2), 'Extended vocabulary waits until later chapters');
-    if (stage.id <= 24) assert.ok(grades.every(grade => grade <= 3), 'Specialist vocabulary waits until the final Forest chapters');
-    if (stage.id > 36 && ['memory', 'shop'].includes(stage.game)) {
+    if (stage.id <= 7) assert.ok(grades.every(grade => grade === 1), `Stage ${stage.id} uses only foundational vocabulary`);
+    if (stage.id <= 14) assert.ok(grades.every(grade => grade <= 2), 'Extended vocabulary waits until later chapters');
+    if (stage.id <= 28) assert.ok(grades.every(grade => grade <= 3), 'Specialist vocabulary waits until the final Forest chapters');
+    if (stage.id > 42 && ['memory', 'shop'].includes(stage.game)) {
       assert.ok(grades.every(grade => grade >= 2), `Stage ${stage.id} continues past foundational vocabulary`);
     }
-    if (stage.id > 60 && ['memory', 'shop'].includes(stage.game)) {
+    if (stage.id > 70 && ['memory', 'shop'].includes(stage.game)) {
       assert.ok(grades.every(grade => grade >= 3), `Late stage ${stage.id} uses advanced vocabulary`);
     }
     let state = null;
@@ -55,6 +55,6 @@ for (const language of ['en', 'he']) {
     }
     if (stage.game === 'memory') for (const id of pool) reachable.add(id);
   }
-  assert.deepEqual(VOCABULARY.filter(word => !reachable.has(word.id)).map(word => word.id), [], `All words remain reachable across the 72-stage ${language} journey`);
+  assert.deepEqual(VOCABULARY.filter(word => !reachable.has(word.id)).map(word => word.id), [], `All words remain reachable across the 84-stage ${language} journey`);
 }
-console.log('PASS: authored bilingual grades, language differences, all 72 graded stages, replay variety, and full vocabulary coverage.');
+console.log('PASS: authored bilingual grades, language differences, all 84 graded stages, replay variety, and full vocabulary coverage.');

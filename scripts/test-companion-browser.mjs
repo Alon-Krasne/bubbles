@@ -66,7 +66,7 @@ function checkNarrowPicnic() {
   browser('set', 'media', 'light', 'reduced-motion');
   const params = new URLSearchParams({
     host: 'world-map', activity: 'hungry-companion', level: 'reef-hungry-6', mode: 'free',
-    stage: '72', destination: 'reef', companion: 'adva', profile: id, profileName: 'QA',
+    stage: '84', destination: 'reef', companion: 'adva', profile: id, profileName: 'QA',
     profileLanguage: 'he', profileCharacter: 'dinosaur', profileEmoji: '🫧',
   });
   browser('open', 'http://127.0.0.1:8788/index.html?' + params);

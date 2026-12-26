@@ -9,16 +9,16 @@ import { VOCABULARY } from '../prototype/shared/vocabulary-catalog.mjs';
 const vocabularyIds = new Set(VOCABULARY.map(word => word.id));
 
 assert.equal(REEF_CHAPTERS.length, 6);
-assert.equal(REEF_STAGES.length, 36);
-assert.deepEqual(REEF_STAGES.map(stage => stage.id), Array.from({ length: 36 }, (_, i) => i + 1));
-assert.deepEqual(REEF_STAGES.slice(0, 30).map(stage => stage.activity), TRAIL_GAME_SEQUENCE.slice(0, 30));
-assert.deepEqual(REEF_STAGES.slice(33).map(stage => stage.activity), ['memory', 'shop', 'bubbles'], 'Reef finale ends on Memory, Shop, and Bubble Pop');
-for (const game of ['memory', 'shop', 'bubbles', 'hungry', 'reveal', 'painter']) {
+assert.equal(REEF_STAGES.length, 42);
+assert.deepEqual(REEF_STAGES.map(stage => stage.id), Array.from({ length: 42 }, (_, i) => i + 1));
+assert.deepEqual(REEF_STAGES.slice(0, 35).map(stage => stage.activity), TRAIL_GAME_SEQUENCE.slice(0, 35));
+assert.deepEqual(REEF_STAGES.slice(39).map(stage => stage.activity), ['memory', 'shop', 'bubbles'], 'Reef finale ends on Memory, Shop, and Bubble Pop');
+for (const game of ['memory', 'shop', 'bubbles', 'hungry', 'reveal', 'painter', 'bridge']) {
   assert.equal(REEF_STAGES.filter(stage => stage.activity === game).length, 6, `Reef must have 6 ${game} stops`);
 }
 for (const chapter of REEF_CHAPTERS) {
   const chapterGames = REEF_STAGES.filter(stage => stage.chapter === chapter.id).map(stage => stage.activity);
-  assert.equal(new Set(chapterGames).size, 6, `Reef chapter ${chapter.id} must include all 6 games once`);
+  assert.equal(new Set(chapterGames).size, 7, `Reef chapter ${chapter.id} must include all 7 games once`);
 }
 for (const stage of REEF_STAGES) {
   assert(stage.position && Number.isFinite(stage.position.x) && Number.isFinite(stage.position.y), `Stage ${stage.id}: finite position`);
@@ -37,7 +37,7 @@ for (const stage of REEF_STAGES) {
   for (const id of level.wordPool || level.itemPool || []) assert(vocabularyIds.has(id), `Unrecorded vocabulary reference ${id}`);
   assert.equal(getReefStage(stage.id), stage);
 }
-for (const chapter of REEF_CHAPTERS) assert.equal(REEF_STAGES.filter(stage => stage.chapter === chapter.id).length, 6);
+for (const chapter of REEF_CHAPTERS) assert.equal(REEF_STAGES.filter(stage => stage.chapter === chapter.id).length, 7);
 for (let i = 0; i < REEF_STAGES.length; i++) {
   for (let j = i + 1; j < REEF_STAGES.length; j++) {
     const a = REEF_STAGES[i].position;
@@ -47,11 +47,11 @@ for (let i = 0; i < REEF_STAGES.length; i++) {
   }
 }
 assert.throws(() => getReefStage(0), /Unknown Reef stage/);
-assert.throws(() => getStoryBeforeReefStage(37), /Unknown Reef stage/);
+assert.throws(() => getStoryBeforeReefStage(43), /Unknown Reef stage/);
 assert.equal(getStoryBeforeReefStage(1).id, 'reef-video-01');
 assert.equal(getStoryBeforeReefStage(6).id, 'reef-video-02');
-assert.equal(getStoryBeforeReefStage(36).id, 'reef-video-08', 'Finale belongs after stage 36, not before its gameplay');
-assert.deepEqual(REEF_STORIES.map(story => story.after), [null, 0, 5, 10, 15, 20, 25, 30, 35, 36]);
+assert.equal(getStoryBeforeReefStage(42).id, 'reef-video-08', 'Finale belongs after stage 42, not before its gameplay');
+assert.deepEqual(REEF_STORIES.map(story => story.after), [null, 0, 5, 11, 17, 23, 29, 35, 41, 42]);
 assert.equal(REEF_STORIES.length, 10);
 for (const story of REEF_STORIES) {
   assert(REEF_CAPTIONS[story.id].length > 0);
@@ -61,4 +61,4 @@ for (const story of REEF_STORIES) {
     assert(fs.statSync(url).size > 0, `Missing media: ${file}`);
   }
 }
-console.log('Reef map: 36 playable activity recipes, spaced stops, six chapters, ten local stories and bilingual caption coverage passed.');
+console.log('Reef map: 42 playable activity recipes, spaced stops, six chapters, ten local stories and bilingual caption coverage passed.');

@@ -1,0 +1,147 @@
+// Run after npm run build, with scripts/serve-save-test.mjs running locally.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { REEF_CONTENT_VERSION, TRAIL_CONTENT_VERSION } from '../prototype/shared/track-progress.mjs';
+import { REEF_JOURNEY_STAGES, TRAIL_STAGES, getGameLevel } from '../prototype/shared/trail-catalog.mjs';
+
+const id = 'bridge-journey-' + Date.now();
+const shots = process.env.BRIDGE_SHOTS;
+const browser = (...args) => execFileSync('agent-browser', ['--session', id, ...args], { encoding: 'utf8', timeout: 35000 });
+const read = code => JSON.parse(browser('eval', code));
+const click = selector => browser('click', selector);
+const waitFor = code => browser('wait', '--fn', code);
+const saved = world => read(`JSON.parse(bubblesSaveClient.getItem('${world}-route-${id}-he'))`);
+const shoot = name => { if (shots) browser('screenshot', `${shots}/${name}.png`); };
+const threeStars = count => Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, 3]));
+
+function openMap(routes) {
+  read(`(async () => {
+    const saves = window.bubblesSaveClient;
+    const routes = ${JSON.stringify(routes)};
+    for (const world of ['forest', 'reef']) {
+      if (routes[world]) saves.setItem(world + '-route-${id}-he', JSON.stringify(routes[world]));
+    }
+    await saves.flush();
+    return true;
+  })()`);
+  browser('reload');
+  click(`.gate-profile-choice[data-profile="${id}"]`);
+  browser('wait', '.world-stage.is-current');
+}
+
+function solve({ width, pieces, planks, initial }) {
+  const search = (chosen, from) => {
+    const total = chosen.reduce((sum, plank) => sum + plank, 0);
+    if (chosen.length === pieces) return total === width ? chosen : null;
+    for (const [i, plank] of from.entries()) {
+      const found = search([...chosen, plank], from.slice(i + 1));
+      if (found) return found;
+    }
+    return null;
+  };
+  return search(initial, planks.filter(plank => !initial.includes(plank))).slice(initial.length);
+}
+
+function playBridge(chapterIndex, name) {
+  const stage = [...TRAIL_STAGES, ...REEF_JOURNEY_STAGES].find(stop => stop.game === 'bridge' && stop.chapterIndex === chapterIndex);
+  const { crossings } = getGameLevel('bridge', stage.level);
+  click('#play-button');
+  browser('wait', '#magic-bridge[open]');
+  crossings.forEach((crossing, i) => {
+    waitFor(`document.querySelector('#magic-bridge').dataset.phase === 'building' && document.querySelector('.bridge-equation').textContent.endsWith('= ${crossing.width}')`);
+    assert.ok(read(`[...document.querySelectorAll('.bridge-tray button, .bridge-back, .bridge-undo')].every(button => {
+      const r = button.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width >= 44 && r.height >= 44;
+    })`), `${name} ${crossing.width}: controls fit and stay touch-sized`);
+    const [first, ...rest] = solve(crossing);
+    click(`.bridge-tray [data-length="${first}"]`);
+    if (rest.length && shots) browser('wait', '300');
+    if (rest.length) shoot(`${name}-${i + 1}`);
+    for (const plank of rest) click(`.bridge-tray [data-length="${plank}"]`);
+  });
+  waitFor("document.querySelector('#magic-bridge').dataset.phase === 'complete'");
+  if (shots) browser('wait', '900');
+  shoot(`${name}-reward`);
+}
+
+try {
+  browser('set', 'viewport', '390', '844');
+  browser('open', 'http://127.0.0.1:8788/');
+  browser('wait', '.gate-profile-choice');
+  read(`(async () => {
+    const saves = window.bubblesSaveClient;
+    const key = 'bubble_world_map_profiles_v1';
+    const profiles = JSON.parse(saves.getItem(key));
+    profiles.push({ id: '${id}', name: 'QA', character: 'puppy', learningLanguage: 'he' });
+    saves.setItem(key, JSON.stringify(profiles));
+    return true;
+  })()`);
+
+  // A child from the six-game course, seven stops in with mixed stars.
+  const forestStories = ['forest-video-01', 'forest-video-02'];
+  const stars = { 1: 3, 2: 2, 3: 1, 4: 3, 5: 2, 6: 3, 7: 1 };
+  openMap({ forest: {
+    currentStage: 8, progress: stars, stageOrder: Array.from({ length: 36 }, (_, i) => i + 1),
+    character: 'nevet', unlockedVideos: forestStories, seenVideos: forestStories, contentVersion: 2,
+  } });
+  const movedStars = { 1: 3, 2: 2, 3: 1, 4: 3, 5: 2, 6: 3, 8: 1 };
+  assert.deepEqual(saved('forest').progress, movedStars);
+  assert.equal(read('document.querySelectorAll(".world-stage").length'), 42);
+  assert.equal(read('document.querySelector(".world-stage.is-current").dataset.stage'), '9');
+  assert.equal(read('document.querySelector(".world-stage.is-current").dataset.game'), 'hungry', 'the next game is the one they had');
+  assert.equal(read('document.querySelector("[data-stage=\\"7\\"]").className'), 'world-stage is-future', 'the past bridge is open without stars');
+  shoot('map-upgraded');
+
+  click('.world-stage[data-stage="7"]');
+  assert.equal(browser('get', 'text', '#panel-title').trim(), 'גשר הקסם');
+  shoot('panel');
+  click('#play-button');
+  browser('wait', '#magic-bridge[open]');
+  click('.bridge-back');
+  waitFor('!document.querySelector("#magic-bridge")');
+  assert.deepEqual(saved('forest').progress, movedStars, 'leaving early records nothing');
+  playBridge(0, 'chapter-1');
+  click('.bridge-continue');
+  waitFor('!document.querySelector("#magic-bridge")');
+  assert.deepEqual(saved('forest').progress, { ...movedStars, 7: 3 });
+  assert.equal(saved('forest').currentStage, 9, 'an optional bridge does not move the child');
+
+  browser('set', 'media', 'light', 'reduced-motion');
+
+  // A bridge at the frontier opens the next stop.
+  const seen = Array.from({ length: 9 }, (_, i) => `forest-video-0${i + 1}`);
+  const sourceOrder = TRAIL_STAGES.map(stage => stage.id);
+  browser('set', 'viewport', '320', '568');
+  openMap({ forest: {
+    currentStage: 28, progress: threeStars(27), stageOrder: sourceOrder, character: 'nevet',
+    unlockedVideos: seen.slice(0, 5), seenVideos: seen.slice(0, 5), contentVersion: TRAIL_CONTENT_VERSION,
+  } });
+  playBridge(3, 'chapter-4');
+  browser('press', 'Escape');
+  waitFor('document.querySelector("#traveller").dataset.stage === "29"');
+  assert.equal(saved('forest').currentStage, 29, 'closing the finished game still counts');
+  assert.equal(saved('forest').progress[28], 3);
+
+  // The last Reef chapter has the largest sums.
+  const reefStories = ['bridge-forest-reef', ...Array.from({ length: 8 }, (_, i) => `reef-video-0${i + 1}`)];
+  const reefBridge = REEF_JOURNEY_STAGES.findLast(stage => stage.game === 'bridge').id - TRAIL_STAGES.length;
+  browser('set', 'viewport', '1280', '720');
+  openMap({
+    forest: { currentStage: 42, progress: threeStars(42), stageOrder: sourceOrder, character: 'adva', unlockedVideos: seen, seenVideos: seen, contentVersion: TRAIL_CONTENT_VERSION },
+    reef: { currentStage: reefBridge, progress: threeStars(reefBridge - 1), stageOrder: REEF_JOURNEY_STAGES.map(stage => stage.id), unlocked: true, unlockedVideos: reefStories, seenVideos: reefStories, contentVersion: REEF_CONTENT_VERSION },
+  });
+  shoot('map-reef');
+  playBridge(11, 'chapter-12');
+  click('.bridge-continue');
+  waitFor(`document.querySelector("#traveller").dataset.stage === "${TRAIL_STAGES.length + reefBridge + 1}"`);
+  assert.equal(saved('reef').progress[reefBridge], 3);
+  browser('set', 'viewport', '320', '568');
+  click(`.world-stage[data-stage="${TRAIL_STAGES.length + reefBridge}"]`);
+  playBridge(11, 'chapter-12-phone');
+  click('.bridge-continue');
+  waitFor('!document.querySelector("#magic-bridge")');
+  assert.equal(browser('errors').trim(), '');
+  console.log('PASS: six-game saves open on the same game, past bridges are optional, and journey bridges earn stars and open the next stop.');
+} finally {
+  browser('close');
+}

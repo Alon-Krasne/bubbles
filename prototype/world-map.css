@@ -2925,6 +2925,11 @@ body[data-loading] #profile-gate {
 
 .activity-symbol-painter::before { content: '🎨'; font-size: 38px; line-height: 1; }
 .activity-symbol-hungry::before { content: '🍎'; font-size: 38px; line-height: 1; }
+.activity-symbol-bridge {
+  width: 40px;
+  height: 30px;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath fill='none' stroke='%2375451f' stroke-width='2.5' stroke-linecap='round' d='M4 14V4M36 14V4M4 5Q20 15 36 5M12 9v6M20 11v5M28 9v6'/%3E%3Cpath fill='%23f4ae4d' stroke='%2375451f' stroke-width='2' stroke-linejoin='round' d='M2 15h11v7H2zM14 15h12v7H14zM27 15h11v7H27z'/%3E%3Cpath fill='none' stroke='%2341a3ad' stroke-width='2.5' stroke-linecap='round' d='M4 27q4-3 8 0t8 0 8 0 8 0'/%3E%3C/svg%3E");
+}
 
 .world-chrome #free-play-button {
   color: #253f44;

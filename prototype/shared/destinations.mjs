@@ -42,13 +42,13 @@ export const FOREST_CHARACTERS = {
 export const FOREST_MILESTONES = [
   { milestone: 0, videoId: 'forest-video-01', title: 'מה החבר מבקש?', triggerStage: 0 },
   { milestone: 5, videoId: 'forest-video-02', title: 'הכפר שמאחורי המפל', triggerStage: 5 },
-  { milestone: 10, videoId: 'forest-video-03', title: 'הגשר מתעורר', triggerStage: 10 },
-  { milestone: 15, videoId: 'forest-video-04', title: 'המפה שבסדנה', triggerStage: 15 },
-  { milestone: 20, videoId: 'forest-video-05', title: 'אור מעבר למים', triggerStage: 20 },
-  { milestone: 25, videoId: 'forest-video-06', title: 'העץ פותח את הדלתות', triggerStage: 25 },
-  { milestone: 30, videoId: 'forest-video-07', title: 'כל השבילים נפגשים', triggerStage: 30 },
-  { milestone: 35, videoId: 'forest-video-08', title: 'האור האחרון', triggerStage: 35 },
-  { milestone: 36, videoId: 'forest-video-09', title: 'היער שוב שר', triggerStage: 36 },
+  { milestone: 11, videoId: 'forest-video-03', title: 'הגשר מתעורר', triggerStage: 11 },
+  { milestone: 17, videoId: 'forest-video-04', title: 'המפה שבסדנה', triggerStage: 17 },
+  { milestone: 23, videoId: 'forest-video-05', title: 'אור מעבר למים', triggerStage: 23 },
+  { milestone: 29, videoId: 'forest-video-06', title: 'העץ פותח את הדלתות', triggerStage: 29 },
+  { milestone: 35, videoId: 'forest-video-07', title: 'כל השבילים נפגשים', triggerStage: 35 },
+  { milestone: 41, videoId: 'forest-video-08', title: 'האור האחרון', triggerStage: 41 },
+  { milestone: 42, videoId: 'forest-video-09', title: 'היער שוב שר', triggerStage: 42 },
 ];
 
 // Shared wordless masters, reused for both learning languages.

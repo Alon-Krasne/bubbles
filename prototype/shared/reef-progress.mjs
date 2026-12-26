@@ -1,7 +1,7 @@
 import { FOREST_MILESTONES, getRouteKey } from './destinations.mjs';
 import { createJourneyOrder } from './journey-order.mjs';
 import { REEF_STAGES, REEF_STORIES, getReefStage } from './reef-map.mjs';
-import { createTrackProgress } from './track-progress.mjs';
+import { REEF_CONTENT_VERSION, createTrackProgress } from './track-progress.mjs';
 import { REEF_JOURNEY_STAGES, TRAIL_STAGES } from './trail-catalog.mjs';
 
 export function readReefRoute(profile, storage) {
@@ -30,12 +30,12 @@ function createReefProgress(stageId, stageOrder) {
     unlocked: true,
     unlockedVideos: REEF_STORIES.filter(story => story.after === null || story.after < stageId).map(story => story.id),
     seenVideos: [],
-    contentVersion: 1,
+    contentVersion: REEF_CONTENT_VERSION,
   };
 }
 
 export function openReefRoute(profile, storage) {
-  if (!isReefUnlocked(profile, storage)) throw new Error('Reef world is locked until Forest stage 36 is completed');
+  if (!isReefUnlocked(profile, storage)) throw new Error('Reef world is locked until the final Forest stage is completed');
   const saved = readReefRoute(profile, storage);
   if (saved?.stageOrder) return saved;
   const stageOrder = createReefOrder(profile, storage);
@@ -45,7 +45,7 @@ export function openReefRoute(profile, storage) {
 }
 
 export function setReefNextStage(profile, progress, storage) {
-  if (!isReefUnlocked(profile, storage)) throw new Error('Reef world is locked until Forest stage 36 is completed');
+  if (!isReefUnlocked(profile, storage)) throw new Error('Reef world is locked until the final Forest stage is completed');
   const saved = readReefRoute(profile, storage);
   const stageOrder = progress.stageOrder
     ?? (progress.currentStage === 1 ? null : saved?.stageOrder)

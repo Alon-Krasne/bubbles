@@ -5,13 +5,13 @@ import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
 import { REEF_CHAPTERS, REEF_STORIES } from './shared/reef-map.mjs';
-import { LEGACY_TRAIL_STAGES, REEF_JOURNEY_STAGES, TRAIL_CHAPTERS, TRAIL_STAGES } from './shared/trail-catalog.mjs';
+import { REEF_JOURNEY_STAGES, TRAIL_CHAPTERS, TRAIL_STAGES, getGameLevel } from './shared/trail-catalog.mjs';
+import { upgradeSavedRoutes } from './shared/bridge-route-upgrade.mjs';
 import { createJourneyOrder, applyJourneyOrder } from './shared/journey-order.mjs';
 import {
   TRAIL_CONTENT_VERSION,
   createTrackProgress,
   isStageUnlocked,
-  normalizeTrackProgress,
 } from './shared/track-progress.mjs';
 import { getTravellerPosition } from './shared/traveller-position.mjs';
 import { completeReefStage, markReefStorySeen, openReefRoute, pendingReefStory, readReefRoute, setReefNextStage } from './shared/reef-progress.mjs';
@@ -148,6 +148,7 @@ let isPendingMilestonePresentation = false;
 // The video that opened the dialog as a fresh unlock; switching stories and back keeps it pending.
 let pendingMilestoneVideoId = null;
 
+upgradeSavedRoutes(saveStorage);
 let profiles = loadProfiles();
 let routeProgress = loadWorldProgress();
 let forestProgress = loadForestProgress();
@@ -252,14 +253,7 @@ function loadWorldProgress() {
       saveStorage.setItem(key, JSON.stringify({ ...progress, contentVersion: TRAIL_CONTENT_VERSION }));
       return [profile.id, progress];
     }
-    const parsed = JSON.parse(saved);
-    let progress = normalizeTrackProgress(parsed, {
-      stageCount: stages.length,
-      legacyStageCount: LEGACY_TRAIL_STAGES.length,
-    });
-    if (!progress.stageOrder) progress = { ...progress, stageOrder: createJourneyOrder(TRAIL_STAGES) };
-    if (progress !== parsed) saveStorage.setItem(key, JSON.stringify(progress));
-    return [profile.id, progress];
+    return [profile.id, JSON.parse(saved)];
   }));
 }
 
@@ -272,11 +266,7 @@ function loadForestProgress() {
       saveStorage.setItem(key, JSON.stringify(progress));
       return [profile.id, progress];
     }
-    const parsed = JSON.parse(saved);
-    if (parsed.stageOrder) return [profile.id, parsed];
-    const progress = { ...parsed, stageOrder: createJourneyOrder(TRAIL_STAGES) };
-    saveStorage.setItem(key, JSON.stringify(progress));
-    return [profile.id, progress];
+    return [profile.id, JSON.parse(saved)];
   }));
 }
 
@@ -577,7 +567,7 @@ function selectStage(stage) {
   renderActivityIcon(panelIcon, stage);
   panelKicker.textContent = `שלב ${stage.id} · ${stage.difficultyLabel} · ${languageOptions[profile.learningLanguage].label}`;
   panelTitle.textContent = stage.gameLabel;
-  panelDescription.textContent = stage.description;
+  panelDescription.textContent = stage.game === 'bridge' ? 'מחברים קרשים ועוזרים לחברים לחצות.' : stage.description;
   panelStars.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
   panelStars.setAttribute('aria-label', `${stars} מתוך 3 כוכבים`);
   document.querySelectorAll('.world-stage').forEach((node) => {
@@ -1336,7 +1326,7 @@ function openFreePlay() {
   freePlay.showModal();
 }
 document.getElementById('free-play-button').onclick = openFreePlay;
-freePlay.querySelector('[data-game="bridge"]').onclick = openMagicBridge;
+freePlay.querySelector('[data-game="bridge"]').onclick = () => openMagicBridge();
 document.getElementById('free-close').onclick = () => freePlay.close();
 
 function launchSelectedStage() {
@@ -1344,7 +1334,19 @@ function launchSelectedStage() {
     return;
   }
 
-  launchActivity(selectedStage, false);
+  if (selectedStage.game === 'bridge') playBridgeStage(selectedStage);
+  else launchActivity(selectedStage, false);
+}
+
+function playBridgeStage(stage) {
+  const destination = isReefStage(stage) ? 'reef' : activeDestination;
+  const launch = { profileId: activeProfileId, stageId: stage.id, destination };
+  openMagicBridge({
+    crossings: getGameLevel('bridge', stage.level).crossings,
+    world: destination,
+    journey: true,
+    onClose: completed => { if (completed) finishStage(launch, 3); },
+  });
 }
 
 function launchActivity(stage, practice) {
@@ -1567,7 +1569,11 @@ function handleActivityMessage(event) {
 
   const completedLaunch = activeLaunch;
   closeActivity();
-  const result = completeLaunchedStage(completedLaunch, message.stars);
+  finishStage(completedLaunch, message.stars);
+}
+
+function finishStage(completedLaunch, stars) {
+  const result = completeLaunchedStage(completedLaunch, stars);
   if (result.worldComplete) {
     showWorldComplete(getProfile(completedLaunch.profileId));
     return;
