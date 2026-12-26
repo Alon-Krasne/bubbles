@@ -13,7 +13,6 @@ import {
   isStageUnlocked,
   normalizeTrackProgress,
 } from './shared/track-progress.mjs';
-import { getTravellerPosition } from './shared/traveller-position.mjs';
 import { planTrailWalk, pointOnTrail } from './shared/trail-walk.mjs';
 import { completeReefStage, markReefStorySeen, openReefRoute, pendingReefStory, readReefRoute, setReefNextStage } from './shared/reef-progress.mjs';
 import { formatStarRating } from './shared/activity-scoring.mjs';
@@ -85,6 +84,8 @@ const traveller = document.getElementById('traveller');
 const travellerImage = document.getElementById('traveller-image');
 let travellerPosition = 0;
 let travellerFacing = 1;
+let travellerHeading = 0;
+let travellerPose = 'idle_1';
 let travellerFrame = 0;
 let walkFrames = [];
 let isTravelling = false;
@@ -635,12 +636,17 @@ function setTravellerStage(stage) {
   traveller.setAttribute('aria-label', `${getProfile().name} בשלב ${stage.id}`);
 }
 
+function getTrailPoints() {
+  return screenStages.map(({ x, y }) => ({ x: x / 100 * mapStage.clientWidth, y: y / 100 * mapStage.clientHeight }));
+}
+
 function drawTraveller({ position, facing, pose }) {
   travellerPosition = position;
   travellerFacing = facing;
-  const point = pointOnTrail(screenStages.map(getTravellerPosition), position);
-  traveller.style.left = `${point.x}%`;
-  traveller.style.top = `${point.y}%`;
+  travellerPose = pose;
+  const point = pointOnTrail(getTrailPoints(), position);
+  // `translate` moves in fractions of a pixel; left and top would snap and jitter.
+  traveller.style.translate = `${point.x}px ${point.y}px`;
   traveller.classList.toggle('is-facing-left', facing < 0);
   traveller.classList.toggle('is-walking', pose !== 'idle_1');
   const source = getCharacterAsset(getProfile().character, pose);
@@ -661,6 +667,7 @@ function placeTraveller(stage) {
   traveller.dataset.friend = getRouteProgress().character ?? '';
   preloadWalk(getProfile().character);
   setTravellerStage(stage);
+  travellerHeading = 0;
   const position = screenStages.indexOf(stage);
   const cameFrom = screenStages[position - 1];
   drawTraveller({ position, facing: cameFrom && cameFrom.x > stage.x ? -1 : 1, pose: 'idle_1' });
@@ -669,14 +676,17 @@ function placeTraveller(stage) {
 function walkTraveller(stage, onArrive = () => {}) {
   cancelAnimationFrame(travellerFrame);
   setTravellerStage(stage);
-  const points = screenStages.map(getTravellerPosition)
-    .map(({ x, y }) => ({ x: x / 100 * mapStage.clientWidth, y: y / 100 * mapStage.clientHeight }));
-  const walk = planTrailWalk(points, travellerPosition, screenStages.indexOf(stage), travellerFacing);
+  const destination = screenStages.indexOf(stage);
+  const heading = Math.sign(destination - travellerPosition);
+  const walk = planTrailWalk(getTrailPoints(), travellerPosition, destination, travellerFacing,
+    { alreadyMoving: heading !== 0 && heading === travellerHeading });
+  travellerHeading = heading;
   const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : walk.duration;
   const startedAt = performance.now();
   const step = (now) => {
     const elapsed = Math.max(0, now - startedAt);
     if (elapsed >= duration) {
+      travellerHeading = 0;
       drawTraveller(walk.at(walk.duration));
       onArrive();
       return;
@@ -1822,6 +1832,7 @@ window.addEventListener('resize', () => {
   cancelAnimationFrame(labelLayoutFrame);
   labelLayoutFrame = requestAnimationFrame(() => {
     renderChapterLabels();
+    drawTraveller({ position: travellerPosition, facing: travellerFacing, pose: travellerPose });
     const currentStage = getCurrentStage();
     if (currentStage) centerStageInMap(currentStage);
   });

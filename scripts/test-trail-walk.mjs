@@ -1,27 +1,40 @@
 import assert from 'node:assert/strict';
 import { planTrailWalk, pointOnTrail } from '../prototype/shared/trail-walk.mjs';
+import { REEF_JOURNEY_STAGES, TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
 
-const points = [{ x: 0, y: 0 }, { x: 95, y: 0 }, { x: 95, y: 95 }, { x: 0, y: 95 }];
+const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-6, `${message}: ${actual} vs ${expected}`);
+const line = Array.from({ length: 36 }, (_, i) => ({ x: i * 95, y: 0 }));
+const corner = [{ x: 0, y: 0 }, { x: 95, y: 0 }, { x: 95, y: 95 }, { x: 0, y: 95 }];
 
-const step = planTrailWalk(points, 0, 1, 1);
-assert.equal(step.duration, 1000);
-assert.deepEqual([0, 130, 260, 390, 520].map(ms => step.at(ms).pose), ['walk_1', 'walk_2', 'walk_3', 'walk_2', 'walk_1']);
-assert.equal(step.at(500).position, 0.5);
-assert.deepEqual(step.at(1000), { position: 1, facing: 1, pose: 'idle_1' }, 'arrives standing on the stop');
+for (const [name, stages] of [['Forest', TRAIL_STAGES], ['Reef', REEF_JOURNEY_STAGES]]) {
+  const stops = stages.map(({ x, y }) => ({ x: x * 15, y: y * 11.25 }));
+  stops.forEach((stop, index) => {
+    const point = pointOnTrail(stops, index);
+    near(point.x, stop.x, `${name} stop ${index}`); near(point.y, stop.y, `${name} stop ${index}`);
+  });
+  for (let position = 0.05; position < stops.length - 1.05; position += 0.05) {
+    const [a, b, c] = [position - 0.05, position, position + 0.05].map(at => pointOnTrail(stops, at));
+    const turn = Math.atan2((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y));
+    assert.ok(Math.abs(turn) < Math.PI / 9, `${name} has a sharp corner at ${position.toFixed(2)}: ${(turn * 57.3).toFixed(0)}°`);
+  }
+}
 
-const around = planTrailWalk(points, 0, 3, 1);
-assert.deepEqual(pointOnTrail(points, around.at(1500).position), { x: 95, y: 47.5 }, 'follows the trail instead of cutting across');
-assert.deepEqual([500, 1500, 2500].map(ms => around.at(ms).facing), [1, 1, -1], 'turns with the trail and keeps facing on vertical legs');
+const step = planTrailWalk(line, 3, 4, 1);
+const speeds = Array.from({ length: Math.floor(step.duration / 20) }, (_, i) => step.at((i + 1) * 20).position - step.at(i * 20).position);
+assert.ok(speeds[0] < 0.005 && speeds.at(-1) < 0.005, 'eases away from one stop and into the next');
+assert.ok(speeds.every(speed => speed > 0), 'never pauses or steps back on the way');
+assert.deepEqual([...new Set(Array.from({ length: Math.floor(step.duration / 20) }, (_, i) => step.at(i * 20).pose))].sort(), ['walk_1', 'walk_2', 'walk_3']);
+assert.deepEqual(step.at(step.duration), { position: 4, facing: 1, pose: 'idle_1' }, 'arrives standing on the stop');
 
-const back = planTrailWalk(points, 1, 0, 1);
-assert.equal(back.at(500).facing, -1);
-assert.equal(back.at(back.duration).position, 0);
+const around = planTrailWalk(corner, 0, 3, 1);
+assert.deepEqual([0.2, 0.5, 0.9].map(share => around.at(around.duration * share).facing), [1, 1, -1], 'turns with the trail and keeps facing on vertical stretches');
+assert.equal(planTrailWalk(corner, 1, 0, 1).at(400).facing, -1);
 
-const redirected = planTrailWalk(points, 1.5, 0, 1);
-assert.equal(redirected.at(0).position, 1.5, 'a new tap continues from where the character is');
-assert.equal(redirected.at(redirected.duration).position, 0);
+const redirected = planTrailWalk(line, 4.5, 2, 1, { alreadyMoving: true });
+assert.equal(redirected.at(0).position, 4.5, 'a new tap continues from where the character is');
+assert.ok(4.5 - redirected.at(20).position > 0.015, 'and keeps its pace');
+assert.equal(redirected.at(redirected.duration).position, 2);
 
-const long = Array.from({ length: 36 }, (_, i) => ({ x: i * 70, y: 0 }));
-assert.equal(planTrailWalk(long, 0, 35, 1).duration, 3000, 'crossing the map never keeps a child waiting');
-assert.equal(planTrailWalk(points, 2, 2, -1).at(0).pose, 'idle_1', 'tapping the current stop stays put');
-console.log('PASS: trail walks follow stops, cycle frames, turn, redirect, and stay short.');
+assert.equal(planTrailWalk(line, 0, 35, 1).duration, 3000, 'crossing the map never keeps a child waiting');
+assert.equal(planTrailWalk(line, 35, 35, -1).at(0).pose, 'idle_1', 'tapping the current stop stays put');
+console.log('PASS: trail walks curve through every stop, ease, cycle frames, turn, redirect, and stay short.');

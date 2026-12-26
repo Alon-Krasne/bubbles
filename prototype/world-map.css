@@ -809,11 +809,15 @@ body[data-loading] #profile-gate {
 .traveller {
   position: absolute;
   z-index: 12;
+  left: 0;
+  top: 0;
   width: 104px;
   height: 104px;
   /* The sprites' feet sit about 82% down their square canvas. */
   transform: translate(-50%, -82%);
   pointer-events: none;
+  /* Turning swings the pair around instead of flipping them in one frame. */
+  transition: transform 180ms ease-in-out;
 }
 
 .traveller.is-facing-left { transform: translate(-50%, -82%) scaleX(-1); }
@@ -828,7 +832,8 @@ body[data-loading] #profile-gate {
   animation: travellerIdle 2.2s ease-in-out infinite;
 }
 
-.traveller.is-walking img { animation: none; }
+.traveller.is-walking { will-change: translate; }
+.traveller.is-walking img { animation: walkBob 240ms ease-in-out infinite alternate; }
 
 .traveller-shadow {
   position: absolute;
@@ -1843,6 +1848,10 @@ body[data-loading] #profile-gate {
 @keyframes travellerIdle {
   0%, 100% { transform: translateY(0) rotate(-1deg); }
   50% { transform: translateY(-5px) rotate(1deg); }
+}
+
+@keyframes walkBob {
+  to { transform: translateY(-3px); }
 }
 
 @keyframes friendHop {

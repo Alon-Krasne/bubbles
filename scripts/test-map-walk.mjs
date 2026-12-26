@@ -14,21 +14,23 @@ const recordWalk = trigger => evaluate(`new Promise((resolve, reject) => {
   const watch = () => {
     if (traveller.classList.contains('is-walking')) seen.push({
       pose: document.querySelector('#traveller-image').src.split('/').at(-1),
-      left: parseFloat(traveller.style.left), facingLeft: traveller.classList.contains('is-facing-left'),
+      x: parseFloat(traveller.style.translate), y: parseFloat(traveller.style.translate.split(' ')[1]), facingLeft: traveller.classList.contains('is-facing-left'),
       celebrating: document.querySelector('#launch-overlay').classList.contains('is-visible'),
     });
-    else if (seen.length) { clearTimeout(deadline); resolve({ seen, rest: document.querySelector('#traveller-image').src.split('/').at(-1), left: parseFloat(traveller.style.left) }); return; }
+    else if (seen.length) { clearTimeout(deadline); resolve({ seen, rest: document.querySelector('#traveller-image').src.split('/').at(-1), x: parseFloat(traveller.style.translate), y: parseFloat(traveller.style.translate.split(' ')[1]) }); return; }
     requestAnimationFrame(watch);
   };
   ${trigger};
   watch();
 })`);
-const stopLeft = id => evaluate(`parseFloat(document.querySelector('.world-stage[data-stage="${id}"]').style.left)`);
+const stop = id => evaluate(`(() => { const node = document.querySelector('.world-stage[data-stage="${id}"]').style, map = document.querySelector('.map-stage');
+  return { x: parseFloat(node.left) / 100 * map.clientWidth, y: parseFloat(node.top) / 100 * map.clientHeight }; })()`);
+const isAt = (point, id) => { const target = stop(id); return Math.hypot(point.x - target.x, point.y - target.y) < 0.5; };
 const checkWalk = (walk, destination) => {
   assert.deepEqual([...new Set(walk.seen.map(frame => frame.pose))].sort(), ['girl_walk_1.webp', 'girl_walk_2.webp', 'girl_walk_3.webp']);
   assert.equal(walk.rest, 'girl_idle_1.webp');
-  assert.ok(Math.abs(walk.left - stopLeft(destination)) < 0.01, `stops on stage ${destination}`);
-  assert.ok(new Set(walk.seen.map(frame => frame.left)).size > 10, 'moves smoothly between stops');
+  assert.ok(isAt(walk, destination), `stops on stage ${destination}`);
+  assert.ok(new Set(walk.seen.map(frame => frame.x)).size > 10, 'moves smoothly between stops');
 };
 try {
   browser('open', 'http://127.0.0.1:8788/prototype/world-map.html');
@@ -41,7 +43,7 @@ try {
 
   const back = recordWalk(`document.querySelector('.world-stage[data-stage="1"]').click()`);
   checkWalk(back, 1);
-  assert.equal(back.seen.at(-1).facingLeft, stopLeft(1) < stopLeft(2), 'faces the way it walks');
+  assert.equal(back.seen.at(-1).facingLeft, stop(1).x < stop(2).x, 'faces the way it walks');
   checkWalk(recordWalk(`document.querySelector('.world-stage[data-stage="4"]').click()`), 4);
 
   browser('click', '#play-button');
@@ -84,7 +86,7 @@ try {
   browser('set', 'media', 'light', 'reduced-motion');
   evaluate(`(() => { document.querySelector('.world-stage[data-stage="1"]').click(); return true; })()`);
   browser('wait', '100');
-  assert.ok(Math.abs(evaluate(`parseFloat(document.querySelector('#traveller').style.left)`) - stopLeft(1)) < 0.01, 'reduced motion skips the walk');
+  assert.ok(isAt(evaluate(`(([x, y]) => ({ x: parseFloat(x), y: parseFloat(y) }))(document.querySelector('#traveller').style.translate.split(' '))`), 1), 'reduced motion skips the walk');
   assert.equal(browser('errors').trim(), '');
   console.log('PASS: the chosen character walks to tapped stops and onward after a win.');
 } finally {
