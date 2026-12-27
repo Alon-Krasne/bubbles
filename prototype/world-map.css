@@ -2926,6 +2926,25 @@ body[data-loading] #profile-gate {
 .time-of-day-control button[aria-pressed="true"] { background: var(--time-selected); color: var(--time-selected-ink); }
 .time-of-day-control button:focus-visible { outline: 3px solid var(--time-focus); outline-offset: 2px; }
 .settings-appearance { text-align: center; }
+.settings-stars { grid-column: 1 / -1; }
+.settings-stars-row { display: flex; align-items: center; justify-content: center; gap: 20px; font-family: 'Secular One', sans-serif; }
+.settings-stars-row strong { min-width: 76px; color: var(--ink); font-size: 26px; text-align: center; }
+.settings-stars-row strong > span:first-child { color: #f0a51c; }
+#add-stars-button {
+  min-height: 48px;
+  border: 3px solid white;
+  border-radius: 7px;
+  padding: 7px 22px;
+  background: #ffcf3f;
+  box-shadow: 0 5px 0 #d08a12;
+  color: #6b4309;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+#add-stars-button:active { transform: translateY(4px); box-shadow: 0 1px 0 #d08a12; }
+#add-stars-button:focus-visible { outline: 4px solid #1c7f8c; outline-offset: 2px; }
+:root[data-time-of-day="night"] .settings-stars-row strong { color: #eef3ff; }
 .settings-companion .language-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 720px) {
   .world-chrome { inset: 12px 12px auto; grid-template-columns: minmax(0, 1fr); }

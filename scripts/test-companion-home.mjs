@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { getRouteKey } from '../prototype/shared/destinations.mjs';
 import {
   COMPANION_SPOT, HOME_ITEMS, HOME_WORLDS, SCENE_ASPECT,
-  buyItem, clampToScene, findOpenSpot, getHome, getShopItems, moveItem, openHomeSave, unlockItem, writeHomeSave,
+  addStars, buyItem, clampToScene, findOpenSpot, getHome, getShopItems, moveItem, openHomeSave, unlockItem, writeHomeSave,
 } from '../prototype/shared/companion-home.mjs';
 import { VOCABULARY } from '../prototype/shared/vocabulary-catalog.mjs';
 
@@ -50,6 +50,12 @@ const poorHome = getHome(poor, 'forest', 'nevet');
 unlockItem(poorHome, 'moon');
 assert.throws(() => buyItem(poor, poorHome, 'forest', 'moon'), /costs 3/);
 assert.equal(poor.stars, 0);
+
+addStars('gift', 10, storage);
+setRoute('gift', 'forest', 'en', { 1: 3 });
+assert.equal(openHomeSave('gift', storage).stars, 13, 'Stars from the settings join the course stars');
+setRoute('gift', 'forest', 'en', {});
+assert.equal(openHomeSave('gift', storage).stars, 10, 'A track reset removes only the course stars');
 
 const pile = getHome(openHomeSave('pile', storage), 'forest', 'nevet');
 pile.items.moon = { x: 26, y: 40 };

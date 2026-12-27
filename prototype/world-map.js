@@ -2,7 +2,7 @@ import { openCompanionHome } from './companion-home.js';
 import { openGallery } from './gallery.js';
 import { CHARACTERS } from './shared/characters.mjs';
 import { freePlayStages } from './shared/companion-games.mjs';
-import { getHomeKey, openHomeSave } from './shared/companion-home.mjs';
+import { addStars, getHomeKey, openHomeSave } from './shared/companion-home.mjs';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -126,6 +126,9 @@ const trackResetCopy = document.getElementById('track-reset-copy');
 const cancelTrackResetButton = document.getElementById('cancel-track-reset-button');
 const confirmTrackResetButton = document.getElementById('confirm-track-reset-button');
 const trackResetStatus = document.getElementById('track-reset-status');
+const settingsStars = document.getElementById('settings-stars');
+const settingsStarTotal = document.getElementById('settings-star-total');
+const STAR_GIFT = 10;
 
 const forestCharacterPicker = document.getElementById('forest-character-picker');
 const forestPickerClose = document.getElementById('forest-picker-close');
@@ -1041,6 +1044,7 @@ function openProfileEditor(profileId) {
   deleteConfirm.hidden = true;
   profileForm.classList.remove('is-confirming-track-reset');
   trackResetSection.hidden = isCreating;
+  settingsStars.hidden = isCreating;
   trackResetConfirm.hidden = true;
   trackResetButton.disabled = false;
   trackResetStatus.textContent = '';
@@ -1056,10 +1060,15 @@ function openProfileEditor(profileId) {
     }
     trackWorldSelect.value = editorJourneyWorld;
     renderTrackResetOptions();
+    renderSettingsStars();
   }
   profileEditor.hidden = false;
   profileEditor.setAttribute('aria-hidden', 'false');
   profileNameInput.focus();
+}
+
+function renderSettingsStars() {
+  settingsStarTotal.textContent = String(openHomeSave(editingProfileId, saveStorage).stars);
 }
 
 function updateSettingsCompanion() {
@@ -1211,6 +1220,7 @@ function resetEditedProfileTrack() {
   trackResetConfirm.hidden = true;
   profileForm.classList.remove('is-confirming-track-reset');
   renderTrackResetOptions();
+  renderSettingsStars();
   trackResetStatus.textContent = changesProgress || needsHandoff
     ? `ההתקדמות בעולם ״${MAP_WORLD_TITLES[world]}״ נשמרה מיד. אין צורך ללחוץ על שמירה.`
     : `המסע ימשיך בעולם ״${MAP_WORLD_TITLES[world]}״.`;
@@ -1719,6 +1729,10 @@ profileForm.querySelectorAll('[name="learningLanguage"]').forEach(input => {
   });
 });
 editorClose.addEventListener('click', () => closeProfileEditor());
+document.getElementById('add-stars-button').addEventListener('click', () => {
+  addStars(editingProfileId, STAR_GIFT, saveStorage);
+  renderSettingsStars();
+});
 deleteProfileButton.addEventListener('click', deleteEditedProfile);
 cancelDeleteButton.addEventListener('click', () => {
   deleteConfirm.hidden = true;

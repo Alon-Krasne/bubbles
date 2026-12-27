@@ -56,6 +56,12 @@ function countCourseStars(save, profileId, storage) {
   save.stars = Math.max(0, save.stars);
 }
 
+export function addStars(profileId, amount, storage) {
+  const save = openHomeSave(profileId, storage);
+  save.stars += amount;
+  writeHomeSave(profileId, save, storage);
+}
+
 export function getHome(save, world, companion) {
   save.homes[`${world}-${companion}`] ??= {
     unlocked: [],

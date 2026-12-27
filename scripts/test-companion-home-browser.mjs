@@ -194,6 +194,19 @@ const parts = {
     assert.equal(stars(), 1, 'The balance survives a reload');
     assert.deepEqual(savedHome('lotem').homes['forest-nevet'], saved.homes['forest-nevet'], 'The arrangement survives a reload');
     assert.equal(run(() => document.querySelectorAll('.home-item').length), 6);
+
+    browser('press', 'Escape');
+    click('#profile-button');
+    click('#edit-profile-button');
+    const settingsStars = () => Number(run(() => document.getElementById('settings-star-total').textContent));
+    assert.equal(settingsStars(), 1, 'The settings show the same stars as the map');
+    click('#add-stars-button');
+    click('#add-stars-button');
+    assert.equal(settingsStars(), 21, 'Each tap in the settings gives ten stars');
+    click('#editor-close');
+    assert.equal(mapStars(), 21, 'Stars from the settings reach the map');
+    click('#companion-home-button');
+    assert.equal(stars(), 21, 'Stars from the settings can be spent in the home');
   },
   handoff() {
     openHome('tom');
