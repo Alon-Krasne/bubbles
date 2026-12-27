@@ -1,6 +1,8 @@
+import { openCompanionHome } from './companion-home.js';
 import { openGallery } from './gallery.js';
 import { CHARACTERS } from './shared/characters.mjs';
 import { freePlayStages } from './shared/companion-games.mjs';
+import { getHomeKey } from './shared/companion-home.mjs';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -1349,6 +1351,7 @@ function confirmProfileDeletion() {
   clearProfileRounds(deletedId);
   saveStorage.removeItem(`route-${deletedId}`);
   saveStorage.removeItem(getGalleryKey(deletedId));
+  saveStorage.removeItem(getHomeKey(deletedId));
   for (const lang of Object.keys(languageOptions)) {
     saveStorage.removeItem(getRouteKey(deletedId, 'forest', lang));
     saveStorage.removeItem(getRouteKey(deletedId, 'reef', lang));
@@ -1795,7 +1798,7 @@ forestStoriesButton.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open], .companion-home')) return;
   const modal = !forestMilestoneDialog.hidden ? forestMilestoneDialog : !forestCharacterPicker.hidden ? forestCharacterPicker : null;
   if (modal && event.key === 'Tab') {
     const controls = [...modal.querySelectorAll('button, select, video[controls]')].filter(control => control.getClientRects().length);
@@ -1848,3 +1851,19 @@ setProfile(activeProfileId);
 openGate();
 
 document.getElementById('gallery-button').addEventListener('click', () => openGallery(getProfile(), saveStorage));
+
+const companionHomeButton = document.getElementById('companion-home-button');
+companionHomeButton.addEventListener('click', () => {
+  closeProfileMenu();
+  world.inert = true;
+  openCompanionHome({
+    profile: getProfile(),
+    companion: getRouteProgress().character,
+    world: mapWorld,
+    storage: saveStorage,
+    onClose() {
+      world.inert = false;
+      companionHomeButton.focus({ preventScroll: true });
+    },
+  });
+});
