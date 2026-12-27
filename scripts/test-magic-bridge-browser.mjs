@@ -15,14 +15,14 @@ const saved = () => read(`JSON.parse(bubblesSaveClient.getItem('${routeKey}'))`)
 const route = createForestProgress('adva');
 route.seenVideos = route.unlockedVideos;
 
-function dragToBridge(length) {
+function dragPlank(length, target) {
   const move = selector => {
     const {x, y, width, height} = read(`document.querySelector('${selector}').getBoundingClientRect().toJSON()`);
     browser('mouse', 'move', String(Math.round(x + width / 2)), String(Math.round(y + height / 2)));
   };
   move(`.bridge-tray [data-length="${length}"]`);
   browser('mouse', 'down');
-  move('.bridge-span');
+  move(target);
   browser('mouse', 'up');
 }
 
@@ -60,17 +60,23 @@ try {
   assert.deepEqual(saved(), route);
   enter();
   assert.equal(equation(), '2 + ? = 6');
-  dragToBridge(4);
-  waitFor('document.querySelector(".bridge-equation").textContent === "? + ? = 8"');
+  dragPlank(4, '.bridge-span');
+  waitFor('document.querySelector(".bridge-equation").textContent === "8 − 5 = 3"');
+  assert.equal(read('document.querySelectorAll(".bridge-tray button").length'), 0, 'the example plays before the choices appear');
+  waitFor('document.querySelector(".bridge-equation").textContent === "10 − ? = 4"');
   assert.equal(read('document.querySelectorAll(".bridge-counter .lit").length'), 1);
-  choose(6);
-  click('.bridge-undo');
-  assert.equal(equation(), '? + ? = 8');
-  choose(3);
-  choose(5);
+  assert.match(read('document.activeElement.className'), /bridge-choice/, 'keyboard focus moves to the new choices');
+  choose(4);
+  assert.equal(equation(), '10 − 4 = 6');
+  assert.match(browser('get', 'text', '#magic-bridge [role=status]'), /נשארו 6.*ארוך/);
+  dragPlank(6, '.bridge-bench');
+  assert.equal(equation(), '10 − 6 = 4');
   waitFor('document.querySelector(".bridge-equation").textContent === "? + ? + ? = 10"');
   assert.equal(read('document.querySelectorAll(".bridge-goal .lit").length'), 2);
   choose(2);
+  choose(5);
+  click('.bridge-undo');
+  assert.equal(equation(), '2 + ? + ? = 10');
   choose(4);
   for (const length of [3, 5]) {
     choose(length);
@@ -88,9 +94,10 @@ try {
   browser('set', 'media', 'light', 'reduced-motion');
   browser('set', 'viewport', '844', '390');
   choose(4);
-  waitFor('document.querySelector(".bridge-equation").textContent === "? + ? = 8"');
+  waitFor('document.querySelector(".bridge-equation").textContent === "10 − ? = 4"');
+  choose(7);
+  assert.match(browser('get', 'text', '#magic-bridge [role=status]'), /נשארו 3.*קצר/);
   choose(6);
-  choose(2);
   waitFor('document.querySelector(".bridge-equation").textContent === "? + ? + ? = 10"');
   choose(5);
   choose(3);

@@ -7,7 +7,7 @@ export const REEF_MAP_GAME_SEQUENCE = Object.freeze([
   'reveal', 'painter', 'hungry', 'bridge', 'memory', 'shop', 'bubbles',
 ]);
 export const REEF_ACTIVITIES = Object.freeze({
-  bridge: { title: 'גשר הקסם', description: 'מחברים קרשים ועוזרים לחברים לחצות.', color: 'mint' },
+  bridge: { title: 'גשר הקסם', description: 'בונים גשרים מקרשים ועוזרים לחברים לחצות.', color: 'mint' },
   memory: { title: 'משחק הזיכרון', description: 'מגלים מילים ומוצאים זוגות.', color: 'mint' },
   shop: { title: 'החנות של החברים', description: 'מקשיבים, סופרים ועוזרים לחברים.', color: 'peach' },
   bubbles: { title: 'בועות הקסם', description: 'מקשיבים ומפוצצים את הבועה הנכונה.', color: 'lavender' },

@@ -29,12 +29,13 @@ function openMap(routes) {
   browser('wait', '.world-stage.is-current');
 }
 
-function solve({ width, pieces, planks, initial }) {
-  const search = (chosen, from) => {
+function solve({ kind, from, width, pieces, planks, initial }) {
+  if (kind === 'subtraction') return [from - width];
+  const search = (chosen, rest) => {
     const total = chosen.reduce((sum, plank) => sum + plank, 0);
     if (chosen.length === pieces) return total === width ? chosen : null;
-    for (const [i, plank] of from.entries()) {
-      const found = search([...chosen, plank], from.slice(i + 1));
+    for (const [i, plank] of rest.entries()) {
+      const found = search([...chosen, plank], rest.slice(i + 1));
       if (found) return found;
     }
     return null;
@@ -42,17 +43,53 @@ function solve({ width, pieces, planks, initial }) {
   return search(initial, planks.filter(plank => !initial.includes(plank))).slice(initial.length);
 }
 
-function playBridge(chapterIndex, name) {
+function missBothWays({ from, width, planks }, name) {
+  if (shots) browser('wait', '300');
+  shoot(`${name}-start`);
+  for (const [plank, advice] of [
+    [planks.find(length => from - length > width), /ארוך יותר/],
+    [planks.find(length => from - length < width), /קצר יותר/],
+  ]) {
+    click(`.bridge-tray [data-length="${plank}"]`);
+    assert.equal(browser('get', 'text', '.bridge-equation').trim(), `${from} − ${plank} = ${from - plank}`, 'a miss shows what is really left');
+    assert.match(browser('get', 'text', '#magic-bridge [role=status]'), advice);
+    assert.equal(browser('get', 'text', '.bench-cover').trim(), String(plank), 'both planks stay on the bench');
+    browser('wait', '300');
+    assert.ok(read(`(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const [bench, cover, left] = ['.bridge-bench', '.bench-cover', '.bench-left'].map(box);
+      const gap = document.querySelectorAll('.bridge-span')[1].getBoundingClientRect();
+      const close = (a, b) => Math.abs(a - b) < 1.5;
+      const choices = [...document.querySelectorAll('.bridge-tray button')].map(button => button.getBoundingClientRect());
+      return bench.left >= 0 && close(cover.left, bench.left) && close(left.left, cover.right) && close(left.right, bench.right)
+        && close(bench.right, gap.right) && close(cover.width / ${plank}, gap.width / ${width})
+        && choices.every(choice => choice.top >= bench.bottom);
+    })()`), `${name}: the planks share the gap's scale, line up under it, and clear the choices`);
+  }
+  shoot(`${name}-miss`);
+}
+
+function playBridge(chapterIndex, name, { example = false } = {}) {
   const stage = [...TRAIL_STAGES, ...REEF_JOURNEY_STAGES].find(stop => stop.game === 'bridge' && stop.chapterIndex === chapterIndex);
   const { crossings } = getGameLevel('bridge', stage.level);
   click('#play-button');
   browser('wait', '#magic-bridge[open]');
+  read(`(() => {
+    const game = document.querySelector('#magic-bridge');
+    window.sawExample = false;
+    new MutationObserver(() => { if (game.dataset.phase === 'example') window.sawExample = true; }).observe(game, { attributeFilter: ['data-phase'] });
+    return true;
+  })()`);
   crossings.forEach((crossing, i) => {
     waitFor(`document.querySelector('#magic-bridge').dataset.phase === 'building' && document.querySelector('.bridge-equation').textContent.endsWith('= ${crossing.width}')`);
-    assert.ok(read(`[...document.querySelectorAll('.bridge-tray button, .bridge-back, .bridge-undo')].every(button => {
+    assert.ok(read(`[...document.querySelectorAll('.bridge-tray button, .bridge-back, .bridge-undo')].filter(button => button.offsetParent).every(button => {
       const r = button.getBoundingClientRect();
       return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width >= 44 && r.height >= 44;
     })`), `${name} ${crossing.width}: controls fit and stay touch-sized`);
+    if (crossing.kind === 'subtraction') {
+      assert.equal(read('window.sawExample'), example, `${name}: the example plays only until a child has finished a subtraction bridge`);
+      missBothWays(crossing, `${name}-${i + 1}`);
+    }
     const [first, ...rest] = solve(crossing);
     click(`.bridge-tray [data-length="${first}"]`);
     if (rest.length && shots) browser('wait', '300');
@@ -108,15 +145,15 @@ try {
 
   browser('set', 'media', 'light', 'reduced-motion');
 
-  // A bridge at the frontier opens the next stop.
+  // A bridge at the frontier opens the next stop. This child has not finished a subtraction bridge yet.
   const seen = Array.from({ length: 9 }, (_, i) => `forest-video-0${i + 1}`);
   const sourceOrder = TRAIL_STAGES.map(stage => stage.id);
   browser('set', 'viewport', '320', '568');
   openMap({ forest: {
-    currentStage: 28, progress: threeStars(27), stageOrder: sourceOrder, character: 'nevet',
+    currentStage: 28, progress: { ...threeStars(27), 21: undefined }, stageOrder: sourceOrder, character: 'nevet',
     unlockedVideos: seen.slice(0, 5), seenVideos: seen.slice(0, 5), contentVersion: TRAIL_CONTENT_VERSION,
   } });
-  playBridge(3, 'chapter-4');
+  playBridge(3, 'chapter-4', { example: true });
   browser('press', 'Escape');
   waitFor('document.querySelector("#traveller").dataset.stage === "29"');
   assert.equal(saved('forest').currentStage, 29, 'closing the finished game still counts');
@@ -138,6 +175,12 @@ try {
   browser('set', 'viewport', '320', '568');
   click(`.world-stage[data-stage="${TRAIL_STAGES.length + reefBridge}"]`);
   playBridge(11, 'chapter-12-phone');
+  click('.bridge-continue');
+  waitFor('!document.querySelector("#magic-bridge")');
+  waitFor('!document.querySelector("#launch-overlay").classList.contains("is-visible")');
+  browser('set', 'viewport', '844', '390');
+  click(`.world-stage[data-stage="${TRAIL_STAGES.length + reefBridge}"]`);
+  playBridge(11, 'chapter-12-landscape');
   click('.bridge-continue');
   waitFor('!document.querySelector("#magic-bridge")');
   assert.equal(browser('errors').trim(), '');

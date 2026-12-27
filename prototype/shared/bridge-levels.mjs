@@ -1,72 +1,78 @@
-export const FREE_PLAY_BRIDGES = [
-  { width: 6, pieces: 2, planks: [2, 4, 3, 5], initial: [2] },
-  { width: 8, pieces: 2, planks: [2, 5, 3, 6], initial: [] },
-  { width: 10, pieces: 3, planks: [2, 4, 3, 5], initial: [] },
-];
-
-function puzzle(width, pieces, planks, ...initial) {
-  return { width, pieces, planks, initial };
+// Addition: combine `pieces` planks to fill the gap. `initial` planks are already in place.
+function addition(width, pieces, planks, ...initial) {
+  return { kind: 'addition', width, pieces, planks, initial };
 }
+
+// Subtraction: cover part of a plank of length `from`, so that exactly `width` is left.
+function subtraction(from, width, planks) {
+  return { kind: 'subtraction', from, width, planks };
+}
+
+export const FREE_PLAY_BRIDGES = [
+  addition(6, 2, [2, 4, 3, 5], 2),
+  subtraction(10, 4, [7, 4, 6, 5]),
+  addition(10, 3, [2, 4, 3, 5]),
+];
 
 export const BRIDGE_CHAPTERS = [
   [
-    puzzle(5, 2, [2, 4, 1, 3], 2),
-    puzzle(6, 2, [4, 3, 2, 1], 4),
-    puzzle(7, 2, [3, 5, 4, 2], 3),
+    addition(5, 2, [2, 4, 1, 3], 2),
+    addition(6, 2, [4, 3, 2, 1], 4),
+    addition(7, 2, [3, 5, 4, 2], 3),
   ],
   [
-    puzzle(8, 2, [3, 5, 2, 6], 5),
-    puzzle(9, 2, [4, 7, 5, 3], 4),
-    puzzle(10, 2, [3, 6, 4, 7]),
+    addition(8, 2, [3, 5, 2, 6], 5),
+    addition(9, 2, [4, 7, 5, 3], 4),
+    addition(10, 2, [3, 6, 4, 7]),
   ],
   [
-    puzzle(11, 2, [5, 7, 4, 6]),
-    puzzle(12, 2, [4, 9, 5, 7]),
-    puzzle(13, 2, [6, 8, 5, 9]),
+    addition(11, 2, [5, 7, 4, 6]),
+    subtraction(9, 4, [3, 5, 7, 6]),
+    addition(13, 2, [6, 8, 5, 9]),
   ],
   [
-    puzzle(14, 2, [6, 9, 4, 8]),
-    puzzle(15, 2, [5, 8, 7, 9]),
-    puzzle(16, 2, [7, 10, 5, 9]),
+    addition(14, 2, [6, 9, 4, 8]),
+    subtraction(10, 3, [8, 3, 6, 7]),
+    addition(16, 2, [7, 10, 5, 9]),
   ],
   [
-    puzzle(17, 3, [5, 8, 4, 7], 5),
-    puzzle(18, 3, [4, 6, 7, 8], 6),
-    puzzle(19, 3, [5, 9, 6, 8], 8),
+    addition(17, 3, [5, 8, 4, 7], 5),
+    subtraction(17, 5, [12, 15, 11, 13]),
+    addition(19, 3, [5, 9, 6, 8], 8),
   ],
   [
-    puzzle(20, 3, [6, 9, 5, 8]),
-    puzzle(21, 3, [7, 9, 6, 8]),
-    puzzle(22, 3, [6, 8, 7, 9]),
+    addition(20, 3, [6, 9, 5, 8]),
+    subtraction(19, 6, [14, 12, 16, 13]),
+    addition(22, 3, [6, 8, 7, 9]),
   ],
   [
-    puzzle(23, 3, [7, 10, 6, 9]),
-    puzzle(24, 3, [7, 11, 8, 9]),
-    puzzle(25, 3, [6, 9, 7, 10]),
+    addition(23, 3, [7, 10, 6, 9]),
+    subtraction(14, 6, [7, 9, 8, 6]),
+    addition(25, 3, [6, 9, 7, 10]),
   ],
   [
-    puzzle(26, 3, [7, 9, 8, 10]),
-    puzzle(27, 3, [8, 11, 9, 10]),
-    puzzle(28, 3, [8, 12, 9, 11]),
+    addition(26, 3, [7, 9, 8, 10]),
+    subtraction(17, 8, [8, 10, 7, 9]),
+    addition(28, 3, [8, 12, 9, 11]),
   ],
   [
-    puzzle(29, 3, [9, 11, 8, 10, 7, 12]),
-    puzzle(30, 3, [8, 10, 12, 11, 9, 7]),
-    puzzle(31, 3, [12, 9, 8, 10, 13, 11]),
+    addition(29, 3, [9, 11, 8, 10, 7, 12]),
+    subtraction(30, 10, [15, 20, 10, 25]),
+    addition(31, 3, [12, 9, 8, 10, 13, 11]),
   ],
   [
-    puzzle(32, 3, [9, 13, 11, 8, 12, 10]),
-    puzzle(33, 3, [11, 13, 9, 10, 8, 12]),
-    puzzle(34, 3, [14, 11, 9, 10, 13, 12]),
+    addition(32, 3, [9, 13, 11, 8, 12, 10]),
+    subtraction(28, 9, [19, 18, 21, 17]),
+    addition(34, 3, [14, 11, 9, 10, 13, 12]),
   ],
   [
-    puzzle(35, 3, [12, 10, 11, 14, 9, 13]),
-    puzzle(36, 3, [9, 14, 13, 11, 15, 12]),
-    puzzle(37, 3, [12, 15, 13, 10, 9, 14]),
+    addition(35, 3, [12, 10, 11, 14, 9, 13]),
+    subtraction(36, 15, [25, 20, 22, 21]),
+    addition(37, 3, [12, 15, 13, 10, 9, 14]),
   ],
   [
-    puzzle(38, 3, [14, 11, 15, 12, 13, 10]),
-    puzzle(39, 3, [11, 15, 12, 16, 10, 13]),
-    puzzle(40, 3, [16, 12, 14, 11, 13, 15]),
+    addition(38, 3, [14, 11, 15, 12, 13, 10]),
+    subtraction(40, 17, [27, 17, 23, 22]),
+    addition(40, 3, [16, 12, 14, 11, 13, 15]),
   ],
 ];

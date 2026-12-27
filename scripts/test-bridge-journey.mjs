@@ -20,16 +20,43 @@ assert.deepEqual(bridgeStops.map(stage => stage.chapterIndex), Array.from({ leng
 
 const rounds = bridgeStops.map(stage => getGameLevel('bridge', stage.level).crossings);
 assert.ok(rounds.every(round => round.length === 3));
-for (const crossing of [...rounds.flat(), ...FREE_PLAY_BRIDGES]) {
+const played = [...rounds, FREE_PLAY_BRIDGES];
+const additions = crossings => crossings.filter(({ kind }) => kind === 'addition');
+const subtractions = crossings => crossings.filter(({ kind }) => kind === 'subtraction');
+for (const crossing of played.flat()) {
   assert.equal(new Set(crossing.planks).size, crossing.planks.length, `${crossing.width}: planks must differ`);
+}
+for (const crossing of additions(played.flat())) {
   assert.ok(crossing.initial.every(plank => crossing.planks.includes(plank)));
   assert.ok(solutions(crossing).length > 0, `a gap of ${crossing.width} must be solvable from its starting planks`);
 }
 const nondecreasing = values => values.every((value, i) => i === 0 || value >= values[i - 1]);
-const widths = rounds.flat().map(crossing => crossing.width);
-assert.ok(widths.every((width, i) => i === 0 || width > widths[i - 1]), 'all 36 sums must grow through the whole course');
-assert.ok(nondecreasing(rounds.flat().map(crossing => crossing.pieces)), 'plank count must not drop');
-assert.ok(nondecreasing(rounds.flat().map(crossing => crossing.planks.length)), 'the number of choices must not drop');
+const sums = additions(rounds.flat());
+const widths = sums.map(crossing => crossing.width);
+assert.ok(widths.every((width, i) => i === 0 || width > widths[i - 1]), 'every sum must be larger than the last');
+assert.equal(widths.at(-1), 40, 'the course ends on its largest sum');
+assert.ok(nondecreasing(sums.map(crossing => crossing.pieces)), 'plank count must not drop');
+assert.ok(nondecreasing(sums.map(crossing => crossing.planks.length)), 'the number of choices must not drop');
+
+const add = 'addition', subtract = 'subtraction';
+rounds.forEach((round, chapter) => assert.deepEqual(round.map(({ kind }) => kind),
+  chapter < 2 ? [add, add, add] : [add, subtract, add], `chapter ${chapter + 1}: subtraction is the middle bridge from chapter 3`));
+for (const round of played) {
+  for (const { from, width, planks } of subtractions(round)) {
+    const name = `${from} - ? = ${width}`;
+    assert.equal(planks.filter(plank => from - plank === width).length, 1, `${name}: exactly one plank fits`);
+    assert.ok(from - width > width, `${name}: both planks are longer than the gap`);
+    assert.ok(planks.every(plank => from - plank >= 2), `${name}: every plank leaves a piece to look at`);
+    assert.ok(planks.some(plank => from - plank < width) && planks.some(plank => from - plank > width), `${name}: children can miss both ways`);
+    assert.ok(from <= Math.max(...round.map(crossing => crossing.width)), `${name}: the long plank fits the scene`);
+  }
+}
+const crossesTen = ({ from, width }) => from % 10 < (from - width) % 10;
+const differences = rounds.slice(2).map(round => subtractions(round)[0]);
+const limits = [10, 10, 20, 20, 20, 20, 30, 30, 40, 40];
+differences.forEach(({ from }, i) => assert.ok(from <= limits[i], `chapter ${i + 3} subtracts within ${limits[i]}`));
+assert.ok(differences.slice(2, 4).every(puzzle => !crossesTen(puzzle)), 'chapters 5-6 do not cross a ten');
+assert.ok(differences.slice(4, 6).every(crossesTen), 'chapters 7-8 cross a ten');
 
 // Route saves from the six-game course: 36 stops per world, Forest ids 1-36 and Reef ids 37-72.
 const sixGameChapters = [
@@ -101,4 +128,4 @@ applyJourneyOrder(REEF_JOURNEY_STAGES, read('reef-route-kid-he').stageOrder);
 const settled = new Map(saves);
 upgradeSavedRoutes(storage);
 assert.deepEqual(saves, settled);
-console.log('PASS: 12 bridge stops with 36 rising, solvable sums, and six-game saves keep their place, games, stars and stories.');
+console.log('PASS: 12 bridge stops with 26 rising sums and 10 solvable subtractions, and six-game saves keep their place, games, stars and stories.');

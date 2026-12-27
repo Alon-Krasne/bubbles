@@ -27,17 +27,18 @@ function layOut(crossings) {
 
 function scenery(crossings, banks) {
   let shore = -15;
-  return crossings.map(({width}, i) => {
+  return crossings.map(({kind, width}, i) => {
     const {left, right} = banks[i];
     const island = `<div class="bridge-bank" style="left:${shore}cqw;width:${left - shore}cqw"></div>`;
     shore = right;
     return island + `<div class="bridge-span" style="left:${left}cqw;width:${right - left}cqw">
       <div class="bridge-slots">${slots(width)}</div>
+      ${kind === 'subtraction' ? `<div class="bridge-need"><b>${width}</b></div>` : ''}
     </div>`;
   }).join('') + `<div class="bridge-bank" style="left:${shore}cqw;width:86cqw"></div>`;
 }
 
-export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest', journey = false, onClose = () => {} } = {}) {
+export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest', journey = false, showExample = true, onClose = () => {} } = {}) {
   const { unit, banks } = layOut(crossings);
   const farBank = banks.at(-1).right;
   const stars = star.repeat(crossings.length);
@@ -68,6 +69,7 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
       <button type="button" class="bridge-undo" aria-label="החזרת הקרש האחרון">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M3 10h10q8 0 8 9"/></svg>
       </button>
+      <div class="bridge-bench" dir="ltr"></div>
       <div class="bridge-tray" dir="ltr"></div>
       <div class="bridge-actions">
         ${journey ? '' : '<button type="button" class="bridge-replay">נשחק שוב</button>'}
@@ -76,6 +78,8 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
     </div>`;
   const find = selector => game.querySelector(selector);
   const tray = find('.bridge-tray');
+  const bench = find('.bridge-bench');
+  const equation = find('.bridge-equation');
   const message = find('p');
   const undo = find('.bridge-undo');
   const track = find('.bridge-track');
@@ -109,7 +113,6 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
 
   function reset() {
     index = 0;
-    placed = [...crossings[0].initial];
     for (const plank of track.querySelectorAll('button')) plank.remove();
     find('.bridge-reward').replaceChildren();
     nevet.style.left = `${banks[0].start}cqw`;
@@ -122,15 +125,116 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
   }
 
   function begin() {
-    game.dataset.phase = 'building';
-    tray.inert = false;
-    tray.replaceChildren(...crossings[index].planks.map(length => {
+    const {kind} = crossings[index];
+    game.dataset.kind = kind;
+    if (kind === 'subtraction') void beginSubtraction();
+    else beginAddition();
+  }
+
+  function beginAddition() {
+    const {planks, initial} = crossings[index];
+    placed = [...initial];
+    offer(planks.map(length => {
       const button = plankButton(length);
       button.setAttribute('aria-label', `קרש באורך ${length}`);
-      enablePlacement(button, length);
+      enablePlacement(button, spans[index], () => place(length, button));
       return button;
     }));
     render();
+  }
+
+  function offer(buttons) {
+    game.dataset.phase = 'building';
+    tray.inert = false;
+    tray.replaceChildren(...buttons);
+  }
+
+  async function beginSubtraction() {
+    const {from, width, planks} = crossings[index];
+    if (showExample) {
+      showExample = false;
+      if (!await playExample()) return;
+    }
+    // The end of the plank sits right under the gap, so what is left lines up with it.
+    layOnBench(from, { left: 50 + width * unit / 2 - from * unit });
+    equation.textContent = `${from} − ? = ${width}`;
+    message.textContent = `איזה קרש ישאיר בדיוק ${width}?`;
+    offer(planks.map(length => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bridge-plank bridge-choice';
+      button.dataset.length = length;
+      button.innerHTML = `<b>${length}</b>`;
+      button.setAttribute('aria-label', `לכסות בקרש באורך ${length}`);
+      button.setAttribute('aria-pressed', 'false');
+      enablePlacement(button, bench, () => void cover(length, button));
+      return button;
+    }));
+    focusTray();
+  }
+
+  async function playExample() {
+    game.dataset.phase = 'example';
+    tray.inert = true;
+    tray.replaceChildren();
+    const steps = [
+      { text: 'הנה קרש באורך 8', sum: '8' },
+      { text: 'מכסים 5 ממנו', sum: '8 − 5 = ?', covered: 5 },
+      { text: 'ונשארו 3!', sum: '8 − 5 = 3', covered: 5, label: 3 },
+    ];
+    for (const { text, sum, covered, label } of steps) {
+      layOnBench(8, { left: 26, scale: 6, covered, label });
+      equation.textContent = sum;
+      message.textContent = text;
+      if (!await pause(1700)) return false;
+    }
+    return true;
+  }
+
+  function layOnBench(from, { left, scale = unit, covered = 0, label = '' }) {
+    bench.style.setProperty('--unit', `${scale}cqw`);
+    bench.style.left = `${left}cqw`;
+    bench.style.width = `${from * scale}cqw`;
+    bench.innerHTML = covered
+      ? `<div class="bench-plank"></div>
+        <div class="bench-cover" style="width:${covered * scale}cqw"><b>${covered}</b></div>
+        <div class="bench-left" style="left:${covered * scale}cqw"><b>${label}</b></div>`
+      : `<div class="bench-plank"><b>${from}</b></div>`;
+  }
+
+  async function cover(length, source) {
+    const {from, width} = crossings[index];
+    const left = from - length;
+    const start = source.getBoundingClientRect();
+    layOnBench(from, { left: parseFloat(bench.style.left), covered: length, label: left });
+    slide(find('.bench-cover'), start);
+    for (const button of tray.children) button.setAttribute('aria-pressed', String(button === source));
+    equation.textContent = `${from} − ${length} = ${left}`;
+    if (left !== width) {
+      message.textContent = `נשארו ${left}. נסו לכסות בקרש ${left > width ? 'ארוך' : 'קצר'} יותר`;
+      return;
+    }
+    game.dataset.phase = 'crossing';
+    tray.inert = true;
+    message.textContent = `נשארו בדיוק ${width}!`;
+    if (!await pause(1300)) return;
+    const piece = plankButton(width);
+    piece.disabled = true;
+    const cut = find('.bench-left').getBoundingClientRect();
+    find('.bench-left').remove();
+    find('.bench-plank').style.width = `${length * unit}cqw`;
+    spans[index].append(piece);
+    slide(piece, cut, 420);
+    void cross();
+  }
+
+  function slide(element, from, duration = 240) {
+    if (reduced.matches) return;
+    const to = element.getBoundingClientRect();
+    element.animate([
+      { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` },
+      { transform: 'translate(0,0)' },
+    ], {duration, easing: 'ease-out'});
   }
 
   function plankButton(length) {
@@ -143,7 +247,7 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
     return button;
   }
 
-  function enablePlacement(button, length) {
+  function enablePlacement(button, target, choose) {
     let drag;
     button.onpointerdown = event => {
       if (!event.isPrimary || event.button !== 0) return;
@@ -162,9 +266,9 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
     button.onpointerup = event => {
       if (!button.hasPointerCapture(event.pointerId) || !drag.moved) return;
       const plank = button.getBoundingClientRect();
-      const span = spans[index].getBoundingClientRect();
+      const span = target.getBoundingClientRect();
       if (plank.top < span.bottom && plank.bottom > span.top && plank.left < span.right && plank.right > span.left) {
-        place(length, button);
+        choose();
       }
     };
     button.onlostpointercapture = () => {
@@ -172,7 +276,7 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
       button.style.zIndex = '';
     };
     button.onclick = event => {
-      if (!event.detail || !drag?.moved) place(length, button);
+      if (!event.detail || !drag?.moved) choose();
     };
   }
 
@@ -199,22 +303,14 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
     const from = source.getBoundingClientRect();
     placed.push(length);
     render();
-    if (!reduced.matches) {
-      const plank = spans[index].lastElementChild;
-      const to = plank.getBoundingClientRect();
-      plank.animate([
-        { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` },
-        { transform: 'translate(0,0)' },
-      ], {duration: 240, easing: 'ease-out'});
-    }
+    slide(spans[index].lastElementChild, from);
   }
 
   function render() {
     const {planks, width} = crossings[index];
     const {missing, swap} = puzzle();
     game.classList.toggle('needs-swap', swap);
-    const equation = [...placed, ...Array(missing).fill('?')].join(' + ');
-    find('.bridge-equation').textContent = `${equation} = ${width}`;
+    equation.textContent = `${[...placed, ...Array(missing).fill('?')].join(' + ')} = ${width}`;
     undo.disabled = !placed.length || !missing;
     spans[index].querySelectorAll('button').forEach(button => button.remove());
     for (const length of placed) {
@@ -239,14 +335,22 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
     } else {
       message.textContent = missing === 3 ? 'אילו שלושה קרשים ישלימו את הגשר?' : 'אילו שני קרשים ישלימו את הגשר?';
     }
+    focusTray();
+  }
+
+  function focusTray() {
     if (game.open && !game.querySelector('button:enabled:focus')) {
       tray.querySelector('button:enabled').focus({preventScroll: true});
     }
   }
 
-  function move(duration, draw, delay = 0) {
+  function pause(duration) {
+    return new Promise(resolve => setTimeout(() => resolve(game.open), duration));
+  }
+
+  function move(duration, draw) {
     return new Promise(resolve => {
-      const start = performance.now() + delay;
+      const start = performance.now();
       function frame(now) {
         if (!game.open) return resolve(false);
         const t = reduced.matches ? 1 : Math.max(0, Math.min(1, (now - start) / duration));
@@ -271,6 +375,7 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
     message.textContent = CHEERS[index];
     const last = index === crossings.length - 1;
     const finish = banks[index].right + (last ? 3 : 0);
+    if (!await pause(600)) return;
     if (!await move(last ? 2000 : 1500, (p, t) => {
       walk(nevet, start, finish, p, t);
       if (index > 0) walk(adva, start + 10, finish + 12, p, t);
@@ -279,7 +384,7 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
         walk(zohar, farBank + 5, farBank + 27, p, t);
         goal.style.left = `${farBank - 1 + p * 12}cqw`;
       }
-    }, 600)) return;
+    })) return;
     setStars(index + 1);
     if (!await move(380, (_, t) => {
       const hop = `0 ${-2 * Math.sin(t * Math.PI)}cqw`;
@@ -301,9 +406,7 @@ export function openMagicBridge({ crossings = FREE_PLAY_BRIDGES, world = 'forest
       walk(adva, finish + 12, next + 10, p, t);
     })) return;
     index++;
-    placed = [...crossings[index].initial];
     begin();
-    tray.querySelector('button:enabled').focus({preventScroll: true});
   }
 
   find('.bridge-back').onclick = find('.bridge-actions button:last-child').onclick = () => game.close();

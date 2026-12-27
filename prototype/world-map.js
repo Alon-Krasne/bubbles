@@ -573,7 +573,7 @@ function selectStage(stage) {
   renderActivityIcon(panelIcon, stage);
   panelKicker.textContent = `שלב ${stage.id} · ${stage.difficultyLabel} · ${languageOptions[profile.learningLanguage].label}`;
   panelTitle.textContent = stage.gameLabel;
-  panelDescription.textContent = stage.game === 'bridge' ? 'מחברים קרשים ועוזרים לחברים לחצות.' : stage.description;
+  panelDescription.textContent = stage.game === 'bridge' ? 'בונים גשרים מקרשים ועוזרים לחברים לחצות.' : stage.description;
   panelStars.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
   panelStars.setAttribute('aria-label', `${stars} מתוך 3 כוכבים`);
   document.querySelectorAll('.world-stage').forEach((node) => {
@@ -1393,7 +1393,7 @@ function openFreePlay() {
   freePlay.showModal();
 }
 document.getElementById('free-play-button').onclick = openFreePlay;
-freePlay.querySelector('[data-game="bridge"]').onclick = () => openMagicBridge();
+freePlay.querySelector('[data-game="bridge"]').onclick = () => openMagicBridge({ showExample: !hasPractisedSubtraction() });
 document.getElementById('free-close').onclick = () => freePlay.close();
 
 function launchSelectedStage() {
@@ -1410,6 +1410,13 @@ function launchSelectedStage() {
   else launchActivity(selectedStage, false);
 }
 
+// Finishing any bridge stop that includes subtraction means the child has seen how it works.
+function hasPractisedSubtraction() {
+  const reefStages = reefProgress ? applyJourneyOrder(REEF_JOURNEY_STAGES, reefProgress.stageOrder) : [];
+  return [...stages, ...reefStages].some(stage => stage.game === 'bridge' && stageStars(stage) > 0
+    && getGameLevel('bridge', stage.level).crossings.some(({ kind }) => kind === 'subtraction'));
+}
+
 function playBridgeStage(stage) {
   const destination = isReefStage(stage) ? 'reef' : activeDestination;
   const launch = { profileId: activeProfileId, stageId: stage.id, destination };
@@ -1417,6 +1424,7 @@ function playBridgeStage(stage) {
     crossings: getGameLevel('bridge', stage.level).crossings,
     world: destination,
     journey: true,
+    showExample: !hasPractisedSubtraction(),
     onClose: completed => { if (completed) finishStage(launch, 3); },
   });
 }
