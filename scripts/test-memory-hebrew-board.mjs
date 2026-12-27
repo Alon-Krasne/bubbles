@@ -205,7 +205,7 @@ try {
 
   const calculatorRoute = new URL(route);
   for (const [key, value] of Object.entries({
-    level: 'reef-memory-6', stage: '70', profile: `calculator-${runId}`,
+    level: 'reef-memory-6', stage: '82', profile: `calculator-${runId}`,
     destination: 'reef', profileLanguage: 'en',
   })) calculatorRoute.searchParams.set(key, value);
   browser('open', calculatorRoute.href);
@@ -226,12 +226,12 @@ try {
       iconWidth: icon?.naturalWidth ?? 0,
     };
   })()`));
-  assert.ok(calculator, 'Reef stage 69 must deal a calculator card');
+  assert.ok(calculator, 'Reef stage 82 must deal a calculator card');
   assert.equal(calculator.label, 'מחשבון');
   assert.equal(calculator.pairs, '12');
   assert.equal(calculator.faceUp, true);
   assert.ok(calculator.iconWidth > 0, 'the calculator card must load real artwork, not a font glyph');
-  console.log(`PASS: Reef stage 69 shows the calculator artwork: ${JSON.stringify(calculator)}`);
+  console.log(`PASS: Reef stage 82 shows the calculator artwork: ${JSON.stringify(calculator)}`);
 } finally {
   browser('close');
 }

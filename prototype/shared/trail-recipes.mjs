@@ -1,3 +1,4 @@
+import { BRIDGE_CHAPTERS } from './bridge-levels.mjs';
 import { PAINTER_WORD_IDS } from './painter-content.mjs';
 import { MAGIC_HOUSE_REQUESTS } from './magic-house-content.mjs';
 import { SHOP_ART_IDS } from './shop-art-ids.mjs';
@@ -21,22 +22,17 @@ export const MAGIC_REQUEST_TARGET_IDS = Object.freeze(Object.fromEntries(
 ));
 
 export const TRAIL_GAME_SEQUENCE = Object.freeze([
-  // Chapter 1 (stages 1-6)
-  'memory', 'shop', 'bubbles', 'reveal', 'painter', 'hungry',
-  // Chapter 2 (stages 7-12)
-  'reveal', 'hungry', 'memory', 'painter', 'bubbles', 'shop',
-  // Chapter 3 (stages 13-18)
-  'bubbles', 'memory', 'reveal', 'shop', 'painter', 'hungry',
-  // Chapter 4 (stages 19-24)
-  'reveal', 'hungry', 'memory', 'bubbles', 'painter', 'shop',
-  // Chapter 5 (stages 25-30)
-  'memory', 'shop', 'reveal', 'hungry', 'painter', 'bubbles',
-  // Chapter 6 (stages 31-36)
-  'reveal', 'shop', 'memory', 'bubbles', 'hungry', 'painter',
+  'memory', 'shop', 'bubbles', 'reveal', 'painter', 'hungry', 'bridge',
+  'reveal', 'hungry', 'memory', 'painter', 'bubbles', 'shop', 'bridge',
+  'bubbles', 'memory', 'reveal', 'shop', 'painter', 'hungry', 'bridge',
+  'reveal', 'hungry', 'memory', 'bubbles', 'painter', 'shop', 'bridge',
+  'memory', 'shop', 'reveal', 'hungry', 'painter', 'bubbles', 'bridge',
+  'reveal', 'shop', 'memory', 'bridge', 'bubbles', 'hungry', 'painter',
 ]);
-export const STAGES_PER_CHAPTER = 6;
+export const STAGES_PER_CHAPTER = 7;
 const RANK_BY_CHAPTER = Object.freeze([1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8]);
 const LEVEL_ID_PREFIX = Object.freeze({
+  bridge: 'trail-bridge',
   memory: 'trail-memory',
   shop: 'trail-shop',
   bubbles: 'trail-bubbles',
@@ -58,7 +54,7 @@ export const SHOP_PLURAL_ITEM_IDS = Object.freeze([
 
 // Percent anchors tracing the winding path of the approved moonlit map art,
 // from the lower-left meadow through the market, wood, railway and village up
-// to the hilltop finale. Each chapter's six stops interpolate toward the next.
+// to the hilltop finale. Each chapter's seven stops interpolate toward the next.
 const CHAPTER_ANCHORS = Object.freeze([
   Object.freeze({ x: 15, y: 80 }),
   Object.freeze({ x: 24, y: 44 }),
@@ -393,55 +389,73 @@ function buildRoutePoints(totalStages) {
   }
 
   const spacing = lengths.at(-1) / totalStages;
-  const points = Array.from({ length: totalStages }, (_, index) => {
+  let points = Array.from({ length: totalStages }, (_, index) => {
     const point = pointAt((index + 0.5) * spacing);
-    const wander = Math.sin(index * 0.82) * 2.3
-      + Math.sin(index * 0.27 + 2.1) * 1.1
-      + Math.sin(index * 1.53 + 0.6) * 0.5;
+    const along = 36 * index / totalStages;
+    const wander = Math.sin(along * 0.82) * 2.3
+      + Math.sin(along * 0.27 + 2.1) * 1.1
+      + Math.sin(along * 1.53 + 0.6) * 0.5;
     return {
       x: point.x + Math.cos(point.angle + Math.PI / 2) * wander,
       y: point.y + Math.sin(point.angle + Math.PI / 2) * wander,
     };
   });
 
-  // The wander can briefly cancel the along-path step at tight turns, so relax
-  // neighbours apart until every pair keeps a legible minimum distance. Y is
-  // weighted because the map is wider than it is tall.
-  const yWeight = 0.72;
+  // Round off the wander's zigzags, or spacing the stops apart turns them into sharp corners.
+  for (let pass = 0; pass < 2; pass += 1) {
+    points = points.map((point, index) => {
+      const before = points[index - 1];
+      const after = points[index + 1];
+      if (!before || !after) return point;
+      return { x: (before.x + 2 * point.x + after.x) / 4, y: (before.y + 2 * point.y + after.y) / 4 };
+    });
+  }
+  spaceStageMarkers(points);
+  return points;
+}
+
+// Relax stops apart until each stays a separate touch target. Y is weighted because
+// both maps are wider than they are tall.
+export function spaceStageMarkers(points) {
+  const yWeight = 0.67;
   const minDistance = 4.5;
-  for (let pass = 0; pass < 40; pass += 1) {
+  for (let pass = 0; pass < 120; pass += 1) {
     let moved = false;
     for (let index = 0; index < points.length - 1; index += 1) {
       const current = points[index];
-      const next = points[index + 1];
-      const dx = next.x - current.x;
-      const dy = (next.y - current.y) * yWeight;
-      const distance = Math.hypot(dx, dy);
-      if (distance >= minDistance || distance === 0) {
-        continue;
+      for (let j = index + 1; j < points.length; j++) {
+        const next = points[j];
+        const dx = next.x - current.x;
+        const dy = (next.y - current.y) * yWeight;
+        const distance = Math.hypot(dx, dy);
+        if (distance >= minDistance || distance === 0) {
+          continue;
+        }
+        const push = (minDistance - distance) / 2;
+        const ux = dx / distance;
+        const uy = dy / distance;
+        current.x -= ux * push;
+        current.y -= (uy * push) / yWeight;
+        next.x += ux * push;
+        next.y += (uy * push) / yWeight;
+        moved = true;
       }
-      const push = (minDistance - distance) / 2;
-      const ux = dx / distance;
-      const uy = dy / distance;
-      current.x -= ux * push;
-      current.y -= (uy * push) / yWeight;
-      next.x += ux * push;
-      next.y += (uy * push) / yWeight;
-      moved = true;
     }
     if (!moved) {
       break;
     }
   }
+}
 
-  return points;
+export function createBridgeLevelRecipe({ levelId, rank, title, chapterIndex }) {
+  return freezeLevel({ id: levelId, difficultyRank: rank, title, crossings: BRIDGE_CHAPTERS[chapterIndex] });
 }
 
 export function generateTrail({ vocabulary = VOCABULARY } = {}) {
   const index = buildVocabularyIndex(vocabulary);
-  const levels = { memory: [], shop: [], bubbles: [], hungry: [], reveal: [], painter: [] };
+  const levels = { memory: [], shop: [], bubbles: [], hungry: [], reveal: [], painter: [], bridge: [] };
   const stages = [];
-  const appearanceCount = { memory: 0, shop: 0, bubbles: 0, hungry: 0, reveal: 0, painter: 0 };
+  const appearanceCount = { memory: 0, shop: 0, bubbles: 0, hungry: 0, reveal: 0, painter: 0, bridge: 0 };
   const totalStages = TRAIL_CHAPTERS.length * STAGES_PER_CHAPTER;
   const routePoints = buildRoutePoints(totalStages);
 
@@ -454,7 +468,7 @@ export function generateTrail({ vocabulary = VOCABULARY } = {}) {
     appearanceCount[game] += 1;
     const levelId = `${LEVEL_ID_PREFIX[game]}-${appearanceCount[game]}`;
     const title = `${chapter.title} · ${stageId}`;
-    const recipe = { levelId, rank, title, offset: stageIndex, categories: chapter.categories, index };
+    const recipe = { levelId, rank, title, offset: stageIndex - appearanceCount.bridge, categories: chapter.categories, index };
     let level;
     if (game === 'memory') {
       level = createMemoryLevelRecipe(recipe);
@@ -466,6 +480,8 @@ export function generateTrail({ vocabulary = VOCABULARY } = {}) {
       level = createCompanionLevelRecipe({ ...recipe, activity: 'hungry-companion' });
     } else if (game === 'painter') {
       level = createPainterLevelRecipe(recipe);
+    } else if (game === 'bridge') {
+      level = createBridgeLevelRecipe({ ...recipe, chapterIndex });
     } else {
       level = createRevealLevelRecipe(recipe);
     }

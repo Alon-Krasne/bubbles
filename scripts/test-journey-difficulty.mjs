@@ -6,7 +6,7 @@ import { REEF_JOURNEY_STAGES, TRAIL_STAGES, getGameLevel } from '../prototype/sh
 import { drawVocabularyRound, vocabularyDeckKey } from '../prototype/shared/vocabulary-deck.mjs';
 
 const route = [...TRAIL_STAGES, ...REEF_JOURNEY_STAGES];
-const expectedRanks = [1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8].flatMap(rank => Array(6).fill(rank));
+const expectedRanks = [1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8].flatMap(rank => Array(7).fill(rank));
 const gameLevels = game => route.filter(stage => stage.game === game).map(stage => getGameLevel(game, stage.level));
 const nondecreasing = values => values.every((value, i) => i === 0 || value >= values[i - 1]);
 const seeded = seed => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
@@ -64,4 +64,4 @@ for (const id of poolIds) for (const language of ['en', 'he']) {
 }
 assert.equal(vocabularyDeckKey('level', ['cat', 'moon']), vocabularyDeckKey('level', ['moon', 'cat']));
 assert.notEqual(vocabularyDeckKey('level', ['cat', 'moon']), vocabularyDeckKey('level', ['moon', 'boat']));
-console.log('PASS: all 72 stages follow eight difficulty tiers across shuffles, with real activity progression and recorded bilingual vocabulary.');
+console.log('PASS: all 84 stages follow eight difficulty tiers across shuffles, with real activity progression and recorded bilingual vocabulary.');

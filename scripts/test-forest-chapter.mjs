@@ -3,6 +3,7 @@
 import { playBubbleStage } from './play-bubble-stage.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import { TRAIL_CONTENT_VERSION } from '../prototype/shared/track-progress.mjs';
 import { TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
 const browser=(...args)=>execFileSync('agent-browser',['--session','forest-chapter-check',...args],{encoding:'utf8'});
 const evaluate=code=>JSON.parse(browser('eval',code));
@@ -13,7 +14,7 @@ const testOrder = [...firstFive, ...TRAIL_STAGES.map(stage => stage.id).filter(i
 const playedActivities = new Set();
 try {
   browser('open',url);browser('wait','.gate-profile-choice');
-  evaluate(`(async()=>{const s=window.bubblesSaveClient;for(const k of s.keys())if(k.includes('forest-lotem-en'))s.removeItem(k);s.setItem('forest-route-lotem-en',JSON.stringify({currentStage:1,progress:{},character:null,stageOrder:${JSON.stringify(testOrder)},unlockedVideos:['forest-video-01'],seenVideos:[],contentVersion:2}));localStorage.setItem('bubble_world_map_profile_v1','lotem');await s.flush();return true;})()`);
+  evaluate(`(async()=>{const s=window.bubblesSaveClient;for(const k of s.keys())if(k.includes('forest-lotem-en'))s.removeItem(k);s.setItem('forest-route-lotem-en',JSON.stringify({currentStage:1,progress:{},character:null,stageOrder:${JSON.stringify(testOrder)},unlockedVideos:['forest-video-01'],seenVideos:[],contentVersion:${TRAIL_CONTENT_VERSION}}));localStorage.setItem('bubble_world_map_profile_v1','lotem');await s.flush();return true;})()`);
   browser('reload');browser('wait','.gate-profile-choice');browser('click','.gate-profile-choice[data-profile="lotem"]');browser('click','[data-character="nevet"]');
   const journeyOrder=evaluate(`JSON.parse(window.bubblesSaveClient.getItem('forest-route-lotem-en')).stageOrder`);
   const opening=evaluate(`(async()=>{const v=document.querySelector('#forest-milestone-video');await v.play();await new Promise(r=>setTimeout(r,800));v.pause();return {time:v.currentTime,duration:v.duration,error:v.error,lang:document.querySelector('#forest-caption-language').value};})()`);

@@ -34,10 +34,10 @@ try {
   const wonder = readSave(wonderKey);
   browser('click', gateEdit);
   assert.equal(browser('get', 'count', '#track-world-select option').trim(), '2', 'Settings offer the two parts of the current journey');
-  select('reef', 42);
+  select('reef', 48);
   const forest = readSave(forestKey);
   const reef = readSave(reefKey);
-  assert.equal(forest.progress[36], 3);
+  assert.equal(forest.progress[42], 3);
   assert.ok(forest.seenVideos.includes('forest-video-09'));
   assert.equal(reef.currentStage, 6);
   assert.equal(reef.progress[5], 3);
@@ -49,12 +49,12 @@ try {
   browser('click', '#editor-close');
   browser('click', gateEdit);
   assert.equal(evaluate("document.querySelector('#track-world-select').value"), 'reef');
-  assert.equal(evaluate("document.querySelector('#track-stage-select').value"), '42');
+  assert.equal(evaluate("document.querySelector('#track-stage-select').value"), '48');
   browser('click', '#editor-close');
   browser('click', profileChoice);
   browser('click', '[data-character="adva"]');
   assert.equal(mapWorld(), 'reef');
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '42');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '48');
   browser('click', '#gallery-button');
   browser('click', '.gallery-card[data-item="reef-video-02"]');
   browser('wait', '.gallery-media video');
@@ -67,10 +67,10 @@ try {
   browser('set', 'viewport', '390', '844');
   editMapProfile();
   assert.equal(evaluate("document.querySelector('#track-world-select').value"), 'reef');
-  assert.equal(evaluate("document.querySelector('#track-stage-select').value"), '42');
-  select('reef', 72);
+  assert.equal(evaluate("document.querySelector('#track-stage-select').value"), '48');
+  select('reef', 84);
   browser('click', '#editor-close');
-  assert.equal(readSave(reefKey).stageOrder.length, 36, 'Reef has a shuffled 36-stage order');
+  assert.equal(readSave(reefKey).stageOrder.length, 42, 'Reef has a shuffled 42-stage order');
   evaluate(`(async () => {
     const { REEF_JOURNEY_STAGES } = await import('/prototype/shared/trail-catalog.mjs');
     const reef = JSON.parse(window.bubblesSaveClient.getItem(${JSON.stringify(reefKey)}));
@@ -82,8 +82,8 @@ try {
   browser('reload');
   browser('wait', profileChoice);
   browser('click', profileChoice);
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '72');
-  assert.equal(browser('is', 'enabled', '.world-stage[data-stage="72"]').trim(), 'true');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '84');
+  assert.equal(browser('is', 'enabled', '.world-stage[data-stage="84"]').trim(), 'true');
 
   browser('click', '#play-button');
   browser('wait', '#activity-overlay.is-visible');
@@ -96,14 +96,14 @@ try {
   const completedForest = readSave(forestKey);
   const completedReef = readSave(reefKey);
   editMapProfile();
-  select('forest', 36);
+  select('forest', 42);
   browser('click', '#editor-close');
   assert.equal(mapWorld(), 'forest');
   editMapProfile();
-  select('reef', 72);
+  select('reef', 84);
   browser('click', '#editor-close');
   assert.equal(mapWorld(), 'reef');
-  assert.deepEqual(readSave(reefKey), completedReef, 'Opening completed Reef preserves the stage 72 result');
+  assert.deepEqual(readSave(reefKey), completedReef, 'Opening completed Reef preserves the stage 84 result');
 
   const forestRoundKey = `house-round-forest-${id}-en-trail-house-1`;
   const reefHistory = `magic-house-previous-requests-v1:${id}:reef-house-1:en`;
@@ -115,9 +115,9 @@ try {
     return true;
   })()`);
   editMapProfile();
-  select('reef', 37);
+  select('reef', 43);
   browser('click', '#editor-close');
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '37');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '43');
   assert.deepEqual(readSave(reefKey).progress, {});
   assert.ok(readSave(reefKey).unlockedVideos.includes('reef-video-09'), 'A Reef reset keeps earned videos available for replay');
   assert.deepEqual(readSave(forestKey), completedForest);
@@ -127,20 +127,20 @@ try {
   const resetReef = readSave(reefKey);
 
   editMapProfile();
-  select('forest', 36);
+  select('forest', 42);
   browser('click', '#editor-close');
   assert.equal(mapWorld(), 'forest');
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '36');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '42');
   assert.deepEqual(readSave(forestKey), completedForest, 'Opening completed Forest preserves its earned stars');
   editMapProfile();
-  select('forest', 36);
+  select('forest', 42);
   browser('click', '#editor-close');
   assert.equal(mapWorld(), 'forest');
-  assert.equal(readSave(forestKey).progress[36], undefined);
+  assert.equal(readSave(forestKey).progress[42], undefined);
   assert.deepEqual(readSave(reefKey), resetReef);
   assert.deepEqual(readSave(wonderKey), wonder, 'Navigating and resetting the current journey leaves the older save intact');
   assert.equal(browser('errors').trim(), '');
-  console.log('PASS: profile world and stage controls, Reef gallery and captions, stage 72 completion, scoped reset, and world-only switching.');
+  console.log('PASS: profile world and stage controls, Reef gallery and captions, stage 84 completion, scoped reset, and world-only switching.');
 } finally {
   browser('close');
 }

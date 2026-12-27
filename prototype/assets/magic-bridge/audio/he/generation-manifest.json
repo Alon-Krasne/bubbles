@@ -1,0 +1,74 @@
+{
+  "example-left.mp3": {
+    "hash": "50dbd8b4acc0a73da65c6b7f73a0622357f9611894a2f5962edd09b714d7fc49",
+    "verified": true
+  },
+  "example-plank.mp3": {
+    "hash": "cfe68fc859428a79b8eac1878c42c6b1d25946c321e2fb310d6ecdb8fb019688",
+    "verified": true
+  },
+  "example-fit.mp3": {
+    "hash": "1f08ba0318bf6fe0e3b7d6db107bb7abd7193d599344af347af997607fcd3436",
+    "verified": true
+  },
+  "example-cover.mp3": {
+    "hash": "16f0e00e9d6e3caf50de1c3d6664cb72fb9f1202e4a268000bf0b46a1c41f044",
+    "verified": true
+  },
+  "add-one.mp3": {
+    "hash": "6002c9c691259a216562c0f71c9e32e502f07058fcd7ae7b5f79b98d9c8568c8",
+    "verified": true
+  },
+  "add-two.mp3": {
+    "hash": "6c4c801c566c71ffff5fb562e4a1ab5e4e46fc0a6c3483185922c0d7cc50656c",
+    "verified": true
+  },
+  "too-long.mp3": {
+    "hash": "24026055ef08e8280dcdc1f996022cbe8b4b6b64e40edb65c5f1516f15dbe534",
+    "verified": true
+  },
+  "add-three.mp3": {
+    "hash": "8ab036241dd284d07fbeb3def635978e78f47464a8265fbf3342b8d6f5096994",
+    "verified": true
+  },
+  "swap.mp3": {
+    "hash": "85dcf780981bb86c936639332db9c227fd75de968f99cdd8e7d2e75e7fd7f7d6",
+    "verified": true
+  },
+  "too-short.mp3": {
+    "hash": "3ba5b95e6e06e58d0c780c201c28bf3161d8b4a1df5c0f91adefe650dcb6876e",
+    "verified": true
+  },
+  "left-too-long.mp3": {
+    "hash": "4f0fa5562d87f4addae29b760895439db9c6f07561a7a8a7ba28334702edbf1b",
+    "verified": true
+  },
+  "subtract.mp3": {
+    "hash": "821e122e871503218b1151d20ac139ce0c76672790b7a807ab9e2b1529985abf",
+    "verified": true
+  },
+  "left-too-short.mp3": {
+    "hash": "c6ffe6f14a6cb8d61c7c1c164176c16adc4a608310bcd567d4ffb054c3c53bed",
+    "verified": true
+  },
+  "exact.mp3": {
+    "hash": "cd139719a47a798d20904eac0da8c264c1e1e7600b51b44b1bd30cd780780c3c",
+    "verified": true
+  },
+  "cheer-1.mp3": {
+    "hash": "bde3095a581bd3d86758aec3772bf92110661e84ef0b53357a8a9fef945bcae2",
+    "verified": true
+  },
+  "cheer-2.mp3": {
+    "hash": "4b0c13dd23ffd8943887eb774b14e8535b9c814283d0c5e9775ffe7f938f7b1c",
+    "verified": true
+  },
+  "cheer-3.mp3": {
+    "hash": "e1ff62fcf3cc60778ba24181994e67840653c353ba341d71eefe769e618ae9de",
+    "verified": true
+  },
+  "done.mp3": {
+    "hash": "b658c8b9cef14889a2babd614a6e0fdf2d8eee4f3ac10c7be6ef6c227a467ea6",
+    "verified": true
+  }
+}

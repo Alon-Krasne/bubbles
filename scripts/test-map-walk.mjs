@@ -4,7 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { createForestProgress } from '../prototype/shared/destinations.mjs';
 const browser = (...args) => execFileSync('agent-browser', ['--session', 'map-walk', ...args], { encoding: 'utf8' });
 const evaluate = code => JSON.parse(browser('eval', code));
-const route = { ...createForestProgress('nevet'), currentStage: 4, progress: { 1: 3, 2: 2, 3: 1 }, seenVideos: ['forest-video-01'] };
+// The bridge sits at stop 2: it opens on the map itself, and this test plays stops 3-7 in the activity frame.
+const stageOrder = [1, 7, 2, 3, 4, 5, 6, ...Array.from({ length: 35 }, (_, i) => i + 8)];
+const route = { ...createForestProgress('nevet'), stageOrder, currentStage: 4, progress: { 1: 3, 2: 2, 3: 1 }, seenVideos: ['forest-video-01'] };
 const profiles = [{ id: 'lotem', name: 'לוטם', character: 'girl', learningLanguage: 'en' }];
 // Records what is drawn each frame until the character has walked and stopped again.
 const recordWalk = trigger => evaluate(`new Promise((resolve, reject) => {

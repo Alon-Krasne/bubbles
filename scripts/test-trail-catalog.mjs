@@ -37,16 +37,16 @@ assert.deepEqual(legacyReport, {
 const generatedReport = validateGeneratedTrail({ vocabularyIds });
 assert.deepEqual(generatedReport, {
   chapterCount: 6,
-  stageCount: 36,
-  playableStageCount: 36,
-  gameCount: 6,
-  maxStars: 108,
+  stageCount: 42,
+  playableStageCount: 42,
+  gameCount: 7,
+  maxStars: 126,
 });
 
 assert.equal(TRAIL_STAGES, GENERATED_TRAIL_STAGES, 'the generated trail is the live route');
 assert.equal(GAME_LEVELS, GENERATED_GAME_LEVELS, 'the generated levels are the live levels');
 assert.equal(TRAIL_CHAPTERS.length, 6);
-assert.deepEqual(GENERATED_TRAIL_STAGES.map((stage) => stage.id), Array.from({ length: 36 }, (_, index) => index + 1));
+assert.deepEqual(GENERATED_TRAIL_STAGES.map((stage) => stage.id), Array.from({ length: 42 }, (_, index) => index + 1));
 
 // The challenge pool has a varied source order; test-journey-order covers each saved journey's arrangement.
 const stageGames = GENERATED_TRAIL_STAGES.map((stage) => stage.game);
@@ -60,21 +60,21 @@ for (let i = 1; i < stageGames.length; i += 1) {
     currentConsecutive = 1;
   }
 }
-assert.equal(maxConsecutive, 1, `no consecutive repeats in the default 6-game route (max was ${maxConsecutive})`);
+assert.equal(maxConsecutive, 1, `no consecutive repeats in the default 7-game route (max was ${maxConsecutive})`);
 
-// Equal count of all six games: one of each in every 6-stage chapter.
-const gameCounts = { memory: 6, shop: 6, bubbles: 6, hungry: 6, reveal: 6, painter: 6 };
+// Equal count of all seven games: one of each in every 7-stage chapter.
+const gameCounts = { memory: 6, shop: 6, bubbles: 6, hungry: 6, reveal: 6, painter: 6, bridge: 6 };
 for (const game of Object.keys(gameCounts)) {
   const count = stageGames.filter((g) => g === game).length;
   assert.equal(count, gameCounts[game], `${game} stage count`);
 }
 for (let chapter = 0; chapter < 6; chapter += 1) {
-  const chapterGames = stageGames.slice(chapter * 6, chapter * 6 + 6);
-  assert.equal(new Set(chapterGames).size, 6, `chapter ${chapter + 1} must contain all 6 games once`);
+  const chapterGames = stageGames.slice(chapter * 7, chapter * 7 + 7);
+  assert.equal(new Set(chapterGames).size, 7, `chapter ${chapter + 1} must contain all 7 games once`);
 }
 
 // The source chapters do not repeat a fixed 1-2-3-4 cycle.
-const chapterPatterns = Array.from({ length: 6 }, (_, c) => stageGames.slice(c * 6, c * 6 + 6).join('-'));
+const chapterPatterns = Array.from({ length: 6 }, (_, c) => stageGames.slice(c * 7, c * 7 + 7).join('-'));
 assert.ok(new Set(chapterPatterns).size > 1, 'chapter game sequences must vary, not repeat 1-2-3-4 all the way');
 
 assert.ok(GENERATED_TRAIL_STAGES.every((stage) => stage.activity && stage.level && stage.entry));

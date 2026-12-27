@@ -80,9 +80,9 @@ try {
     const { createForestProgress, FOREST_MILESTONES } = await import('/prototype/shared/destinations.mjs');
     const { TRAIL_STAGES } = await import('/prototype/shared/trail-catalog.mjs');
     const route = createForestProgress('adva');
-    route.currentStage = 36;
+    route.currentStage = 42;
     route.stageOrder = TRAIL_STAGES.map(stage => stage.id);
-    route.progress = Object.fromEntries(Array.from({ length: 35 }, (_, i) => [i + 1, 3]));
+    route.progress = Object.fromEntries(Array.from({ length: 41 }, (_, i) => [i + 1, 3]));
     route.unlockedVideos = FOREST_MILESTONES.slice(0, -1).map(story => story.videoId);
     route.seenVideos = route.unlockedVideos.slice(0, -1);
     saves.setItem('forest-route-${profileId}-en', JSON.stringify(route));
@@ -93,10 +93,10 @@ try {
   browser('open', reefUrl);
   browser('reload');
   enterJourney();
-  assert.equal(browser('get', 'url').trim(), mapUrl, 'The Reef URL stays locked before Forest stage 36 is cleared');
-  assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 36);
+  assert.equal(browser('get', 'url').trim(), mapUrl, 'The Reef URL stays locked before Forest stage 42 is cleared');
+  assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 42);
   const forestMapHeight = mapHeight();
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '36');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '42');
   assert.equal(readReef(), null);
   assert.equal(storyId(), 'forest-video-08');
   browser('select', '#forest-story-select', 'forest-video-07');
@@ -109,12 +109,12 @@ try {
   browser('wait', '#forest-milestone-dialog:not([hidden])');
   assert.equal(storyId(), 'forest-video-09');
   assert.equal(browser('get', 'url').trim(), mapUrl);
-  assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 36, 'The finale stays on the Forest screen');
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '36');
+  assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 42, 'The finale stays on the Forest screen');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '42');
   const forestStars = evaluate("document.querySelector('#star-total').textContent");
-  const finaleStars = evaluate(`JSON.parse(window.bubblesSaveClient.getItem('forest-route-${profileId}-en')).progress[36]`);
+  const finaleStars = evaluate(`JSON.parse(window.bubblesSaveClient.getItem('forest-route-${profileId}-en')).progress[42]`);
   assert.ok(finaleStars >= 1 && finaleStars <= 3);
-  assert.equal(forestStars, String(35 * 3 + finaleStars), 'The map adds the finale stars to the 35 earlier stages');
+  assert.equal(forestStars, String(41 * 3 + finaleStars), 'The map adds the finale stars to the 41 earlier stages');
   assert.equal(evaluate("document.querySelector('#world-complete-overlay').classList.contains('is-visible')"), false);
   browser('reload');
   enterJourney();
@@ -122,7 +122,7 @@ try {
   browser('click', '#forest-milestone-play-btn');
   assert.equal(storyId(), 'bridge-forest-reef');
   assert.equal(browser('get', 'url').trim(), mapUrl);
-  assert.equal(browser('get', 'count', '.world-stage[data-stage="37"]').trim(), '0');
+  assert.equal(browser('get', 'count', '.world-stage[data-stage="43"]').trim(), '0');
   assert.equal(evaluate("document.querySelector('#forest-story-select').hidden"), true);
   assert.equal(evaluate("document.querySelector('#forest-caption-language').value"), 'en');
   browser('select', '#forest-caption-language', 'he');
@@ -136,16 +136,16 @@ try {
   assert.equal(storyId(), 'reef-video-01');
   assert.equal(browser('get', 'url').trim(), reefUrl);
   assert.equal(evaluate("document.querySelector('#world').dataset.mapWorld"), 'reef');
-  assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 36);
-  assert.equal(browser('get', 'count', '.world-stage[data-stage="36"]').trim(), '0');
+  assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 42);
+  assert.equal(browser('get', 'count', '.world-stage[data-stage="42"]').trim(), '0');
   assert.equal(mapHeight(), forestMapHeight, 'The viewport only scrolls within the active world');
   assert.equal(evaluate("document.querySelector('.map-scroll').scrollHeight"), mapHeight(), 'Reef scrolling ends at the edge of the artwork');
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '37');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '43');
   assert.match(evaluate("getComputedStyle(document.querySelector('.traveller-friend')).backgroundImage"), /reef\/adva\.webp/);
   assert.equal(evaluate("document.querySelector('#star-total').textContent"), forestStars, 'The child keeps the same stars in the Reef');
   browser('set', 'viewport', '390', '844');
   browser('wait', '--fn', `(() => {
-    const stop = document.querySelector('.world-stage[data-stage="37"]').getBoundingClientRect();
+    const stop = document.querySelector('.world-stage[data-stage="43"]').getBoundingClientRect();
     const panel = document.querySelector('#stage-panel').getBoundingClientRect();
     return stop.top >= 0 && stop.bottom <= panel.top;
   })()`);
@@ -159,7 +159,7 @@ try {
   playToEnd();
   browser('wait', '--fn', "document.querySelector('#forest-milestone-video').ended");
   assert.deepEqual(readReef().seenVideos, ['bridge-forest-reef', 'reef-video-01']);
-  assert.equal(readReef().stageOrder.length, 36, 'Reef generates a shuffled 36-stage order on unlock');
+  assert.equal(readReef().stageOrder.length, 42, 'Reef generates a shuffled 42-stage order on unlock');
   browser('click', '#forest-milestone-play-btn');
   browser('wait', '--fn', "document.querySelector('#forest-milestone-dialog').hidden");
 
@@ -184,7 +184,7 @@ try {
   browser('wait', '#activity-overlay.is-visible');
   browser('wait', '--fn', "document.querySelector('#activity-frame').contentDocument?.querySelectorAll('.memory-card').length > 0");
   assert.equal(evaluate("new URL(document.querySelector('#activity-frame').src).searchParams.get('level')"), 'reef-memory-1');
-  assert.equal(evaluate("new URL(document.querySelector('#activity-frame').src).searchParams.get('stage')"), '37');
+  assert.equal(evaluate("new URL(document.querySelector('#activity-frame').src).searchParams.get('stage')"), '43');
   assert.equal(evaluate("document.querySelector('#activity-frame').contentDocument.querySelectorAll('.memory-card').length"), 18);
   evaluate(`(async () => {
     const activity = document.querySelector('#activity-frame').contentDocument;
@@ -203,7 +203,7 @@ try {
   returnWithKeyboard('#memory-celebration-next-btn');
   assert.equal(readReef().currentStage, 2);
   assert.ok(readReef().progress[1] > 0);
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '38');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '44');
   assert.equal(evaluate(`window.bubblesSaveClient.getItem('forest-route-${profileId}-en')`), forestBefore);
   assert.equal(evaluate(`window.bubblesSaveClient.getItem('reef-route-${profileId}-he')`), null);
 
@@ -218,18 +218,18 @@ try {
   browser('reload');
   enterJourney();
   browser('set', 'viewport', '390', '844');
-  assert.equal(browser('is', 'enabled', '.world-stage[data-stage="72"]').trim(), 'false');
+  assert.equal(browser('is', 'enabled', '.world-stage[data-stage="84"]').trim(), 'false');
   for (const [stage, ready, back] of [
-    [38, '#shop-screen.active', '#shop-level-list-btn'],
-    [39, '.pop-choice', '.friend-back'],
-    [40, '#reveal-keyboard button', '#reveal-back'],
-    [41, '#paint-canvas', '#painter-back'],
+    [44, '#shop-screen.active', '#shop-level-list-btn'],
+    [45, '.pop-choice', '.friend-back'],
+    [46, '#reveal-keyboard button', '#reveal-back'],
+    [47, '#paint-canvas', '#painter-back'],
   ]) {
     browser('click', `.world-stage[data-stage="${stage}"]`);
     browser('click', '#play-button');
     browser('wait', '#activity-overlay.is-visible');
     browser('wait', '--fn', `document.querySelector('#activity-frame').contentDocument?.querySelector('${ready}')`);
-    if (stage === 39) playBubbleStage(browser, 'en', 1);
+    if (stage === 45) playBubbleStage(browser, 'en', 1);
     returnWithKeyboard(back);
   }
   assert.equal(readReef().currentStage, 5, 'Exiting a game leaves progress at the same stop');
@@ -239,7 +239,7 @@ try {
   browser('wait', '--fn', "document.querySelector('#activity-frame').contentDocument?.querySelector('#svg-stroke-path')");
   evaluate(`(${finishPainter.toString()})()`);
   browser('wait', '#forest-milestone-dialog:not([hidden])');
-  assert.equal(storyId(), 'reef-video-02', 'Finishing stage 41 presents the first Reef reward');
+  assert.equal(storyId(), 'reef-video-02', 'Finishing stage 47 presents the first Reef reward');
   assert.equal(readReef().currentStage, 6);
   assert.equal(evaluate('document.activeElement.id'), 'forest-milestone-play-btn');
   browser('click', '#forest-milestone-play-btn');
@@ -267,7 +267,7 @@ try {
     for (const story of ['bridge-forest-reef', 'reef-video-01']) markReefStorySeen(profile, story, saves);
     for (const stage of [1, 2]) completeReefStage(profile, stage, 3, saves);
     const heReef = JSON.parse(saves.getItem('reef-route-${profileId}-he'));
-    if (!Array.isArray(heReef.stageOrder) || heReef.stageOrder.length !== 36) throw new Error('Expected shuffled Hebrew Reef stageOrder');
+    if (!Array.isArray(heReef.stageOrder) || heReef.stageOrder.length !== 42) throw new Error('Expected shuffled Hebrew Reef stageOrder');
     heReef.stageOrder = REEF_JOURNEY_STAGES.map(stage => stage.id);
     saves.setItem('reef-route-${profileId}-he', JSON.stringify(heReef));
     await saves.flush();
@@ -278,14 +278,14 @@ try {
   browser('click', 'label:has(input[name="learningLanguage"][value="he"])');
   browser('click', '.save-profile-button');
   for (const [stage, ready, back] of [
-    [37, '.memory-card', '#memory-back-btn'],
-    [39, '.pop-choice', '.friend-back'],
+    [43, '.memory-card', '#memory-back-btn'],
+    [45, '.pop-choice', '.friend-back'],
   ]) {
     browser('click', `.world-stage[data-stage="${stage}"]`);
     browser('click', '#play-button');
     browser('wait', '#activity-overlay.is-visible');
     browser('wait', '--fn', `document.querySelector('#activity-frame').contentDocument?.querySelector('${ready}')`);
-    if (stage === 39) playBubbleStage(browser, 'he', 1);
+    if (stage === 45) playBubbleStage(browser, 'he', 1);
     returnWithKeyboard(back);
   }
   assert.ok(readMemoryDeck('he').previous.length > 0);
@@ -337,7 +337,7 @@ try {
   browser('reload');
   enterJourney(resetId);
   assert.equal(browser('get', 'url').trim(), mapUrl, 'The Reef URL does not bypass Forest progress');
-  assert.equal(browser('get', 'count', '.world-stage[data-stage="37"]').trim(), '0');
+  assert.equal(browser('get', 'count', '.world-stage[data-stage="43"]').trim(), '0');
   assert.equal(storyId(), 'forest-video-01');
   browser('click', '#forest-milestone-play-btn');
   browser('click', '#forest-stories-button');
@@ -376,11 +376,11 @@ try {
   browser('click', '#forest-milestone-play-btn');
   assert.equal(storyId(), 'reef-video-01');
   assert.equal(browser('get', 'url').trim(), reefUrl, 'Skipping the bridge changes the screen too');
-  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '37');
+  assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '43');
   assert.equal(evaluate('document.activeElement.id'), 'forest-milestone-play-btn');
 
   assert.equal(browser('errors').trim(), '');
-  console.log('PASS: separate world screens, bridge playback and skip, out-of-order save sync, real stages 36/37/41, keyboard returns, separate activity histories, and Reef save preservation.');
+  console.log('PASS: separate world screens, bridge playback and skip, out-of-order save sync, real stages 42/43/47, keyboard returns, separate activity histories, and Reef save preservation.');
 } finally {
   browser('close');
 }

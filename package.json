@@ -1,6 +1,6 @@
 {
   "name": "bubbles-game",
-  "version": "7.38.0",
+  "version": "7.39.0",
   "description": "בועות! - A cooperative bubble-catching game for two players",
   "main": "index.html",
   "scripts": {
@@ -9,7 +9,7 @@
     "dev": "vite",
     "start": "vite",
     "preview": "vite preview",
-    "test:trail": "node --experimental-strip-types scripts/test-trail-catalog.mjs && node scripts/test-journey-order.mjs && node scripts/test-magic-reveal.mjs && node scripts/test-reveal-difficulty.mjs",
+    "test:trail": "node --experimental-strip-types scripts/test-trail-catalog.mjs && node scripts/test-journey-order.mjs && node scripts/test-bridge-journey.mjs && node scripts/test-bridge-audio.mjs && node scripts/test-magic-reveal.mjs && node scripts/test-reveal-difficulty.mjs",
     "test:destinations": "node scripts/test-destination-saves.mjs",
     "test:track": "node scripts/test-track-progress.mjs",
     "test:vocabulary": "node --experimental-strip-types scripts/test-vocabulary.mjs",
@@ -61,7 +61,9 @@
     "test:painter-browser": "node scripts/run-painter-acceptance.mjs",
     "test:project-contracts": "node --experimental-strip-types scripts/test-project-contracts.mjs",
     "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:saves && npm run test:trail && npm run test:trail-walk && npm run test:companions && npm run test:companion-home && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
-    "test:storybook": "node docs/visual-explainer/forest-song/sync-storybook.mjs --check"
+    "test:storybook": "node docs/visual-explainer/forest-song/sync-storybook.mjs --check",
+    "test:magic-bridge-browser": "node scripts/test-magic-bridge-browser.mjs",
+    "test:bridge-journey-browser": "node scripts/test-bridge-journey-browser.mjs"
   },
   "keywords": [
     "game",

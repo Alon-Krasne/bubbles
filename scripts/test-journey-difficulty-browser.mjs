@@ -17,7 +17,7 @@ const openLevel = (level, language = 'en') => {
   const params = new URLSearchParams({
     host: 'world-map', activity: stage.activity, level: stage.level, stage: String(id),
     profile: profileId, profileName: 'Difficulty', profileEmoji: '🌸', profileCharacter: 'princess',
-    profileLanguage: language, destination: id > 36 ? 'reef' : 'forest',
+    profileLanguage: language, destination: id > TRAIL_STAGES.length ? 'reef' : 'forest',
   });
   if (stage.game === 'bubbles' || stage.game === 'hungry') params.set('companion', 'nevet');
   browser('open', `${origin}/index.html?${params}`);

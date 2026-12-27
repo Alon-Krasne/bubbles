@@ -50,14 +50,16 @@ export function isStageUnlocked(stage, currentStage) {
     && stage.id <= currentStage;
 }
 
-export const TRAIL_CONTENT_VERSION = 2;
+export const TRAIL_CONTENT_VERSION = 3;
+export const REEF_CONTENT_VERSION = 2;
+export const SIX_GAME_CONTENT_VERSION = 2;
 
 // The generated route reuses stage ids 1..N for different challenges, so stars
 // saved by the legacy 15-stage trail would silently attach to replacement
 // content. Reset that legacy progress once, but leave alone anything that has
 // already advanced past the legacy trail (generated-era players).
 export function normalizeTrackProgress(saved, { stageCount, legacyStageCount }) {
-  if (saved && saved.contentVersion === TRAIL_CONTENT_VERSION) {
+  if (saved && saved.contentVersion === SIX_GAME_CONTENT_VERSION) {
     return saved;
   }
   if (saved
@@ -67,11 +69,11 @@ export function normalizeTrackProgress(saved, { stageCount, legacyStageCount }) 
     return {
       currentStage: saved.currentStage,
       progress: { ...(saved.progress || {}) },
-      contentVersion: TRAIL_CONTENT_VERSION,
+      contentVersion: SIX_GAME_CONTENT_VERSION,
     };
   }
   return {
     ...createTrackProgress(1, stageCount),
-    contentVersion: TRAIL_CONTENT_VERSION,
+    contentVersion: SIX_GAME_CONTENT_VERSION,
   };
 }

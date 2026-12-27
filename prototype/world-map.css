@@ -2971,8 +2971,9 @@ body[data-loading] #profile-gate {
   .panel-copy h1 { font-size: 23px; }
   .play-button { min-width: 0; font-size: 19px; }
 }
+/* One row on phones: a second row would cover the highest Reef stops, which cannot scroll any lower. */
 @media (max-width: 579px) {
-  .world-chrome .world-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .world-chrome .destinations-nav-button { flex-direction: column; min-width: 0; padding: 4px 2px; gap: 1px; font-size: 12px; }
 }
 @media (min-width: 580px) and (max-width: 900px) and (max-height: 480px) {
   .world-chrome { grid-template-columns: minmax(120px, 1fr) auto; }
@@ -2991,6 +2992,11 @@ body[data-loading] #profile-gate {
 
 .activity-symbol-painter::before { content: '🎨'; font-size: 38px; line-height: 1; }
 .activity-symbol-hungry::before { content: '🍎'; font-size: 38px; line-height: 1; }
+.activity-symbol-bridge {
+  width: 40px;
+  height: 30px;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath fill='none' stroke='%2375451f' stroke-width='2.5' stroke-linecap='round' d='M4 14V4M36 14V4M4 5Q20 15 36 5M12 9v6M20 11v5M28 9v6'/%3E%3Cpath fill='%23f4ae4d' stroke='%2375451f' stroke-width='2' stroke-linejoin='round' d='M2 15h11v7H2zM14 15h12v7H14zM27 15h11v7H27z'/%3E%3Cpath fill='none' stroke='%2341a3ad' stroke-width='2.5' stroke-linecap='round' d='M4 27q4-3 8 0t8 0 8 0 8 0'/%3E%3C/svg%3E");
+}
 
 .world-chrome #free-play-button {
   color: #253f44;
@@ -3151,14 +3157,18 @@ body[data-loading] #profile-gate {
 }
 @media (max-width: 580px) {
   #free-games { grid-template-columns: repeat(2, 1fr); }
-  .free-preview { height: min(17vh, 30vw); }
+  .free-preview { height: clamp(48px, calc(27dvh - 82px), 30vw); }
 }
-@media (max-height: 480px) and (min-width: 581px) {
+@media (min-width: 581px) and (max-height: 640px) {
+  .free-preview { height: clamp(56px, calc(40dvh - 120px), 135px); }
+}
+@media (max-height: 480px) and (min-width: 520px) {
   #free-play { padding-block: 8px 16px; }
   #free-play h2 { margin-bottom: 12px; font-size: 28px; }
   #free-close { top: 4px; }
-  #free-games { gap: 10px; }
+  #free-games { grid-template-columns: repeat(3, 1fr); gap: 10px; }
   #free-games span { padding-block: 4px; }
-  .free-preview { height: 19vh; }
+  .free-preview { height: clamp(40px, calc(41dvh - 93px), 100px); }
+  #free-games button { font-size: clamp(16px, 5dvh, 22px); }
   [data-game="painter"] .free-preview img { object-position: center 30%; }
 }

@@ -36,11 +36,11 @@ assert.equal(FOREST_CHARACTERS.nevet.name, 'נבט');
 assert.equal(FOREST_CHARACTERS.adva.name, 'אדוה');
 assert.equal(FOREST_CHARACTERS.zohar.name, 'זוהר');
 
-// 3. Milestones (0, 5, 10, 15, 20, 25, 30, 35, 36)
+// 3. Milestones (0, 5, 11, 17, 23, 29, 35, 41, 42)
 assert.equal(FOREST_MILESTONES.length, 9);
 assert.deepEqual(
   FOREST_MILESTONES.map(m => m.milestone),
-  [0, 5, 10, 15, 20, 25, 30, 35, 36],
+  [0, 5, 11, 17, 23, 29, 35, 41, 42],
 );
 assert.equal(FOREST_MILESTONES[0].videoId, 'forest-video-01');
 assert.equal(FOREST_MILESTONES[8].videoId, 'forest-video-09');
@@ -154,33 +154,33 @@ assert.equal(getActivitySavePrefix('lotem','wonder','he'),'lotem');
 for(const media of Object.values(FOREST_VIDEO_MEDIA)) assert.ok(existsSync(new URL('../prototype'+media.src.slice(1),import.meta.url)), 'real video ships');
 
 // 10. Newly-completed only gate (replaying completed stage does not re-unlock)
-const resFirst = recordDestinationStageCompletion({ ...forestContext, stageId: 10 }, 3, storageAdapter);
+const resFirst = recordDestinationStageCompletion({ ...forestContext, stageId: 11 }, 3, storageAdapter);
 assert.equal(resFirst.unlockedMilestone?.videoId, 'forest-video-03', 'milestone returned on first completion');
-const resReplay = recordDestinationStageCompletion({ ...forestContext, stageId: 10 }, 3, storageAdapter);
+const resReplay = recordDestinationStageCompletion({ ...forestContext, stageId: 11 }, 3, storageAdapter);
 assert.equal(resReplay.unlockedMilestone, null, 'no milestone returned on replay');
 
-// 11. Milestone boundary 35 vs 36 (finale)
-for (let s = 6; s <= 34; s++) {
+// 11. Milestone boundary 41 vs 42 (finale)
+for (let s = 6; s <= 40; s++) {
   recordDestinationStageCompletion({ ...forestContext, stageId: s }, 3, storageAdapter);
 }
-const res34 = JSON.parse(mockStorage.get('forest-route-lotem-en'));
-assert.ok(!res34.unlockedVideos.includes('forest-video-08'));
-assert.ok(!res34.unlockedVideos.includes('forest-video-09'));
+const res40 = JSON.parse(mockStorage.get('forest-route-lotem-en'));
+assert.ok(!res40.unlockedVideos.includes('forest-video-08'));
+assert.ok(!res40.unlockedVideos.includes('forest-video-09'));
 
-// Stage 35 unlocks video-08, not video-09
-const res35 = recordDestinationStageCompletion({ ...forestContext, stageId: 35 }, 3, storageAdapter);
-assert.equal(res35.unlockedMilestone.videoId, 'forest-video-08');
-assert.ok(res35.unlockedVideos.includes('forest-video-08'));
-assert.ok(!res35.unlockedVideos.includes('forest-video-09'));
+// Stage 41 unlocks video-08, not video-09
+const res41 = recordDestinationStageCompletion({ ...forestContext, stageId: 41 }, 3, storageAdapter);
+assert.equal(res41.unlockedMilestone.videoId, 'forest-video-08');
+assert.ok(res41.unlockedVideos.includes('forest-video-08'));
+assert.ok(!res41.unlockedVideos.includes('forest-video-09'));
 
-// Stage 36 unlocks video-09 (finale)
-const res36 = recordDestinationStageCompletion({ ...forestContext, stageId: 36 }, 3, storageAdapter);
-assert.equal(res36.unlockedMilestone.videoId, 'forest-video-09');
-assert.ok(res36.unlockedVideos.includes('forest-video-09'));
-assert.equal(res36.currentStage, 36);
+// Stage 42 unlocks video-09 (finale)
+const res42 = recordDestinationStageCompletion({ ...forestContext, stageId: 42 }, 3, storageAdapter);
+assert.equal(res42.unlockedMilestone.videoId, 'forest-video-09');
+assert.ok(res42.unlockedVideos.includes('forest-video-09'));
+assert.equal(res42.currentStage, 42);
 
 // 12. Interrupted playback: oldest unseen milestone returned first
-assert.equal(getPendingForestMilestone(res36).videoId, 'forest-video-02');
+assert.equal(getPendingForestMilestone(res42).videoId, 'forest-video-02');
 markVideoSeen('lotem', 'en', 'forest-video-02', storageAdapter);
 const seen02 = JSON.parse(mockStorage.get('forest-route-lotem-en'));
 assert.equal(getPendingForestMilestone(seen02).videoId, 'forest-video-03');
@@ -192,4 +192,4 @@ const unlocked5 = unlockForestMilestone(freshRoute, 5);
 assert.equal(unlocked5.videoId, 'forest-video-02');
 assert.equal(unlockForestMilestone(freshRoute, 5), null, 'idempotent: does not re-unlock');
 
-console.log('PASS: Destination definitions, save isolation, milestone triggers, boundary 35/36, and active destination switching.');
+console.log('PASS: Destination definitions, save isolation, milestone triggers, boundary 41/42, and active destination switching.');

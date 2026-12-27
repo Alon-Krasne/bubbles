@@ -1,13 +1,13 @@
-import { STAGES_PER_CHAPTER, TRAIL_GAME_SEQUENCE, difficultyRankForStage } from './trail-recipes.mjs';
+import { spaceStageMarkers, STAGES_PER_CHAPTER, TRAIL_GAME_SEQUENCE, difficultyRankForStage } from './trail-recipes.mjs';
 
 // Map geometry and story ordering. Activity recipes live in reef-levels.mjs.
 export const REEF_MAP_SIZE = Object.freeze({ width: 1600, height: 1073 });
-// Every 6-stage chapter includes all six games once; Reef's default finale finishes on Memory → Shop → Bubble Pop.
 export const REEF_MAP_GAME_SEQUENCE = Object.freeze([
-  ...TRAIL_GAME_SEQUENCE.slice(0, 30),
-  'reveal', 'painter', 'hungry', 'memory', 'shop', 'bubbles',
+  ...TRAIL_GAME_SEQUENCE.slice(0, 5 * STAGES_PER_CHAPTER),
+  'reveal', 'painter', 'hungry', 'bridge', 'memory', 'shop', 'bubbles',
 ]);
 export const REEF_ACTIVITIES = Object.freeze({
+  bridge: { title: 'גשר הקסם', description: 'בונים גשרים מקרשים ועוזרים לחברים לחצות.', color: 'mint' },
   memory: { title: 'משחק הזיכרון', description: 'מגלים מילים ומוצאים זוגות.', color: 'mint' },
   shop: { title: 'החנות של החברים', description: 'מקשיבים, סופרים ועוזרים לחברים.', color: 'peach' },
   bubbles: { title: 'בועות הקסם', description: 'מקשיבים ומפוצצים את הבועה הנכונה.', color: 'lavender' },
@@ -31,7 +31,7 @@ export const REEF_CHAPTERS = Object.freeze([
 export const REEF_STORIES = Object.freeze([
   { id: 'bridge-forest-reef', title: 'הדרך אל הים', after: null },
   ...['בועות על החוף', 'הכפר שבספינה הטבועה', 'הזרם מתעורר', 'המפה שבחדר הקברניט', 'אור מעבר לתהום', 'המגדלור פותח את שעריו', 'כל הזרמים נפגשים', 'הפנינה כמעט מאירה', 'השונית שוב זוהרת'].map((title, i) => ({
-    id: `reef-video-${String(i + 1).padStart(2, '0')}`, title, after: [0, 5, 10, 15, 20, 25, 30, 35, 36][i],
+    id: `reef-video-${String(i + 1).padStart(2, '0')}`, title, after: [0, 5, 11, 17, 23, 29, 35, 41, 42][i],
   })),
 ].map(story => Object.freeze({ ...story, src: `./assets/reef/${story.id}.mp4`, poster: `./assets/reef/${story.id}.jpg` })));
 
@@ -50,19 +50,22 @@ function spacedPoints(curve, includeEnd) {
   for (let i = 1; i < samples.length; i++) {
     distances.push(distances[i - 1] + Math.hypot((samples[i].x - samples[i - 1].x) * REEF_MAP_SIZE.width / 100, (samples[i].y - samples[i - 1].y) * REEF_MAP_SIZE.height / 100));
   }
-  return Array.from({ length: 6 }, (_, i) => {
-    const target = distances.at(-1) * (i / (includeEnd ? 5 : 6));
+  return Array.from({ length: STAGES_PER_CHAPTER }, (_, i) => {
+    const target = distances.at(-1) * (i / (includeEnd ? STAGES_PER_CHAPTER - 1 : STAGES_PER_CHAPTER));
     const index = distances.findIndex(distance => distance >= target);
     return samples[index];
   });
 }
 
-export const REEF_STAGES = Object.freeze(REEF_CHAPTERS.flatMap((chapter, chapterIndex) =>
+const stages = REEF_CHAPTERS.flatMap((chapter, chapterIndex) =>
   spacedPoints(chapter.curve, chapterIndex === 5).map((position, i) => {
-    const id = chapterIndex * 6 + i + 1;
-    return Object.freeze({ id, chapter: chapter.id, activity: REEF_MAP_GAME_SEQUENCE[id - 1], position: Object.freeze(position), playable: true });
+    const id = chapterIndex * STAGES_PER_CHAPTER + i + 1;
+    return Object.freeze({ id, chapter: chapter.id, activity: REEF_MAP_GAME_SEQUENCE[id - 1], position, playable: true });
   }),
-));
+);
+spaceStageMarkers(stages.map(stage => stage.position));
+for (const stage of stages) Object.freeze(stage.position);
+export const REEF_STAGES = Object.freeze(stages);
 
 export function getReefStage(id) {
   const stage = REEF_STAGES.find(item => item.id === id);

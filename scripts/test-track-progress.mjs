@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  TRAIL_CONTENT_VERSION,
+  SIX_GAME_CONTENT_VERSION,
   createTrackProgress,
   isStageUnlocked,
   migrateTrackProgress,
@@ -47,7 +47,7 @@ assert.deepEqual(
     { currentStage: 6, progress: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3 } },
     { stageCount: 36, legacyStageCount: 15 },
   ),
-  { currentStage: 1, progress: {}, contentVersion: TRAIL_CONTENT_VERSION },
+  { currentStage: 1, progress: {}, contentVersion: SIX_GAME_CONTENT_VERSION },
   'legacy route progress must reset once instead of landing on reused stage ids',
 );
 assert.deepEqual(
@@ -55,7 +55,7 @@ assert.deepEqual(
     { currentStage: 20, progress: { 1: 3 } },
     { stageCount: 36, legacyStageCount: 15 },
   ),
-  { currentStage: 20, progress: { 1: 3 }, contentVersion: TRAIL_CONTENT_VERSION },
+  { currentStage: 20, progress: { 1: 3 }, contentVersion: SIX_GAME_CONTENT_VERSION },
   'progress already past the legacy trail must be kept',
 );
 assert.deepEqual(
@@ -63,10 +63,10 @@ assert.deepEqual(
     { currentStage: 10, progress: { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3 } },
     { stageCount: 36, legacyStageCount: 15 },
   ),
-  { currentStage: 1, progress: {}, contentVersion: TRAIL_CONTENT_VERSION },
+  { currentStage: 1, progress: {}, contentVersion: SIX_GAME_CONTENT_VERSION },
   'unversioned stage-10 progress resets: an owner-approved tradeoff, since stage ids cannot tell which route was played',
 );
-const currentProgress = { currentStage: 4, progress: { 1: 3 }, contentVersion: TRAIL_CONTENT_VERSION };
+const currentProgress = { currentStage: 4, progress: { 1: 3 }, contentVersion: SIX_GAME_CONTENT_VERSION };
 assert.equal(
   normalizeTrackProgress(currentProgress, { stageCount: 36, legacyStageCount: 15 }),
   currentProgress,
@@ -98,7 +98,7 @@ assert.equal(isStageUnlocked({ id: 2, available: true }, 3), true, 'cleared stag
 assert.equal(isStageUnlocked({ id: 4, available: true }, 3), false, 'stages past the frontier must stay locked');
 assert.equal(isStageUnlocked({ id: 3, available: false }, 3), false, 'an unavailable stage must stay locked');
 assert.match(worldMapJs, /isStageUnlocked\(stage, progress\.currentStage\)/, 'the map must lock stages using the shared frontier rule');
-assert.match(worldMapJs, /normalizeTrackProgress\(parsed, \{/, 'the map must run saved progress through the shared one-time reset');
+assert.match(worldMapJs, /upgradeSavedRoutes\(saveStorage\);\nlet profiles = loadProfiles/, 'the map must upgrade saved routes before reading them');
 assert.match(worldMapJs, /contentVersion: TRAIL_CONTENT_VERSION/, 'saved route progress must be stamped with the content version');
 assert.match(worldMapJs, /function completeLaunchedStage[\s\S]*saveWorldProgress\(destination\)/, 'the map must save completed stages');
 
