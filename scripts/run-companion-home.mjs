@@ -21,6 +21,7 @@ try {
   // Seeding first creates every shared save, so the two parts never write the same record.
   await test('seed');
   await Promise.all([test('play'), test('layouts')]);
+  await test('handoff');
 } finally {
   lines.close();
   if (server.exitCode === null && server.signalCode === null) {

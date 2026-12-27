@@ -21,6 +21,9 @@ const SCENE_TOP = 15.5;
 const SCENE_FLOOR = 76.5;
 const ITEM_SPACING = 0.5;
 const COMPANION_SPACING = 0.75;
+// Every item keeps an uncovered patch this share of its own width and height, so a finger can always grab it.
+const GRAB_PATCH = 0.5;
+const PATCH_OFFSETS = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
 
 export const getHomeKey = profileId => `home-${profileId}`;
 
@@ -88,6 +91,28 @@ export function clampToScene(world, id, { x, y }) {
   };
 }
 
+// Items lower in the scene stand in front of higher ones.
+export const depthAt = (world, id, y) => Math.round((y + HOME_ITEMS[id][world].size / 2 * SCENE_ASPECT) * 10);
+
+function canGrabEveryItem(items, world) {
+  const boxes = Object.entries(items).map(([id, { x, y }]) => {
+    const { size } = HOME_ITEMS[id][world];
+    const height = size * SCENE_ASPECT;
+    return { left: x - size / 2, top: y - height / 2, width: size, height, depth: depthAt(world, id, y) };
+  });
+  return boxes.every(box => {
+    const inFront = boxes.filter(other => other !== box && other.depth >= box.depth);
+    return PATCH_OFFSETS.some(across => PATCH_OFFSETS.some(down => {
+      const left = box.left + across * box.width;
+      const top = box.top + down * box.height;
+      return inFront.every(other => (
+        other.left >= left + GRAB_PATCH * box.width || other.left + other.width <= left
+        || other.top >= top + GRAB_PATCH * box.height || other.top + other.height <= top
+      ));
+    }));
+  });
+}
+
 const distance = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / SCENE_ASPECT);
 
 // Returns the closest spot that leaves the companion and every other item visible and easy to grab.
@@ -110,7 +135,7 @@ export function findOpenSpot(home, world, id, wanted) {
   const crowding = spot => neighbors.reduce((total, other) => total + Math.max(0, other.gap - distance(spot, other)), 0);
   const ranked = candidates.map(spot => ({ spot, crowding: crowding(spot), moved: distance(spot, target) }));
   ranked.sort((a, b) => a.crowding - b.crowding || a.moved - b.moved);
-  return ranked[0].spot;
+  return ranked.find(({ spot }) => canGrabEveryItem({ ...home.items, [id]: spot }, world)).spot;
 }
 
 export function moveItem(home, world, id, wanted) {

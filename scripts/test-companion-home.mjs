@@ -51,6 +51,11 @@ unlockItem(poorHome, 'moon');
 assert.throws(() => buyItem(poor, poorHome, 'forest', 'moon'), /costs 3/);
 assert.equal(poor.stars, 0);
 
+const pile = getHome(openHomeSave('pile', storage), 'forest', 'nevet');
+pile.items.moon = { x: 26, y: 40 };
+moveItem(pile, 'forest', 'shark', { x: 17, y: 40 });
+assert.notDeepEqual(moveItem(pile, 'forest', 'rocket', { x: 34, y: 40 }), { x: 34, y: 40 }, 'Two larger items cannot cover a smaller one between them');
+
 const gap = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / SCENE_ASPECT);
 for (const world of Object.keys(HOME_WORLDS)) {
   const items = Object.keys(HOME_ITEMS);
@@ -76,6 +81,36 @@ for (const world of Object.keys(HOME_WORLDS)) {
     }
   }
   assert.equal(getShopItems(world).length, 3);
+
+  // Each item can lie under several larger ones, so check what the whole pile leaves uncovered.
+  const visibleShare = (id, placed) => {
+    const box = other => {
+      const { x, y } = placed[other];
+      const { size } = HOME_ITEMS[other][world];
+      return { left: x - size / 2, top: y - size / 2 * SCENE_ASPECT, width: size, height: size * SCENE_ASPECT };
+    };
+    const own = box(id);
+    const above = items.filter(other => other !== id).map(box).filter(other => other.top + other.height >= own.top + own.height);
+    let visible = 0;
+    for (let point = 0; point < 400; point += 1) {
+      const x = own.left + (point % 20 + 0.5) / 20 * own.width;
+      const y = own.top + (Math.floor(point / 20) + 0.5) / 20 * own.height;
+      if (!above.some(other => x > other.left && x < other.left + other.width && y > other.top && y < other.top + other.height)) visible += 1;
+    }
+    return visible / 400;
+  };
+  let seed = 7;
+  const random = () => {
+    seed = seed * 16807 % 2147483647;
+    return seed / 2147483647;
+  };
+  const crowd = structuredClone(full);
+  for (let drop = 0; drop < 600; drop += 1) {
+    if (drop % 6 === 0) crowd.target = { x: random() * 100, y: random() * 100 };
+    const moved = items[Math.floor(random() * items.length)];
+    moveItem(crowd, world, moved, { x: crowd.target.x + random() * 24 - 12, y: crowd.target.y + random() * 24 - 12 });
+    for (const id of items) assert.ok(visibleShare(id, crowd.items) >= 0.2, `${id} can still be grabbed after ${moved} joins a ${world} pile`);
+  }
 }
 
 for (const id of Object.keys(HOME_ITEMS)) {

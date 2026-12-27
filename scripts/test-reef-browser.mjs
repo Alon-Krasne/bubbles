@@ -112,7 +112,9 @@ try {
   assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 36, 'The finale stays on the Forest screen');
   assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '36');
   const forestStars = evaluate("document.querySelector('#star-total').textContent");
-  assert.ok(Number(forestStars) > 0);
+  const finaleStars = evaluate(`JSON.parse(window.bubblesSaveClient.getItem('forest-route-${profileId}-en')).progress[36]`);
+  assert.ok(finaleStars >= 1 && finaleStars <= 3);
+  assert.equal(forestStars, String(35 * 3 + finaleStars), 'The map adds the finale stars to the 35 earlier stages');
   assert.equal(evaluate("document.querySelector('#world-complete-overlay').classList.contains('is-visible')"), false);
   browser('reload');
   enterJourney();

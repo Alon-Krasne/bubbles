@@ -74,10 +74,29 @@ const parts = {
     assert.equal(run(() => document.querySelector('.home-card h2 span').textContent), 'Find the volcano');
     click('.home-option:nth-child(1 of :not([data-id="volcano"]))');
     assert.equal(run(() => document.querySelector('.home-card').dataset.card), 'unlock', 'A wrong answer keeps the challenge open');
-    click('.home-option[data-id="volcano"]');
-    assert.equal(run(() => document.querySelector('.home-card').dataset.card), 'buy');
+    const showerFrames = run(async () => {
+      const draw = CanvasRenderingContext2D.prototype.clearRect;
+      let frames = 0;
+      CanvasRenderingContext2D.prototype.clearRect = function count(...area) {
+        frames += 1;
+        return draw.apply(this, area);
+      };
+      document.querySelector('.home-option[data-id="volcano"]').click();
+      await new Promise(resolve => { setTimeout(resolve, 200); });
+      const playing = frames;
+      document.querySelector('.home-close').click();
+      document.querySelector('.home-leave').click();
+      const atExit = frames;
+      await new Promise(resolve => { setTimeout(resolve, 300); });
+      CanvasRenderingContext2D.prototype.clearRect = draw;
+      return { playing, afterExit: frames - atExit };
+    });
+    assert.ok(showerFrames.playing > 0, 'A correct answer sets off a star shower');
+    assert.equal(showerFrames.afterExit, 0, 'Leaving the home stops the star shower');
+    click('#companion-home-button');
+    click('.home-tile[data-id="volcano"]');
+    assert.equal(run(() => document.querySelector('.home-card').dataset.card), 'buy', 'An unlocked item stays unlocked');
     assert.equal(stars(), 10, 'A correct answer does not spend stars');
-    assert.equal(run(() => document.querySelectorAll('.home-star-shower').length), 1, 'A correct answer sets off a star shower');
     click('.home-buy');
     assert.equal(stars(), 6);
     browser('wait', '1500');
@@ -175,6 +194,17 @@ const parts = {
     assert.equal(stars(), 1, 'The balance survives a reload');
     assert.deepEqual(savedHome('lotem').homes['forest-nevet'], saved.homes['forest-nevet'], 'The arrangement survives a reload');
     assert.equal(run(() => document.querySelectorAll('.home-item').length), 6);
+  },
+  handoff() {
+    openHome('tom');
+    browser('tab', 'new', 'http://127.0.0.1:8788/prototype/world-map.html');
+    browser('wait', '.gate-profile-choice');
+    browser('tab', '0');
+    browser('wait', '--fn', "document.body.innerText.includes('ללשונית החדשה')");
+    browser('press', 'Escape');
+    assert.deepEqual(run(() => ({
+      homeIsOpen: Boolean(document.querySelector('.companion-home')), mapIsBlocked: document.getElementById('world').inert,
+    })), { homeIsOpen: true, mapIsBlocked: true }, 'Escape cannot reopen the map after another tab takes over');
   },
   layouts() {
     openHome('tom');

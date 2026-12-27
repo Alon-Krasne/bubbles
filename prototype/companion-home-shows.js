@@ -209,7 +209,7 @@ export function playShow(scene, id, world, spot) {
 }
 
 export function showerStars(container) {
-  if (prefersStill()) return;
+  if (prefersStill()) return () => {};
   const canvas = document.createElement('canvas');
   canvas.className = 'home-star-shower';
   canvas.width = container.clientWidth;
@@ -220,7 +220,7 @@ export function showerStars(container) {
   const stars = Array.from({ length: 60 }, (_, index) => ({
     x: Math.random() * width, delay: Math.random() * 0.45, size: 10 + Math.random() * 18, color: COLORS[index % COLORS.length],
   }));
-  animate(canvas, 1700, time => {
+  return animate(canvas, 1700, time => {
     brush.pen.clearRect(0, 0, width, height);
     for (const { x, delay, size, color } of stars) {
       const age = (time - delay) / 0.55;

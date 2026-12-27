@@ -1,8 +1,8 @@
 import { FOREST_CHARACTERS } from './shared/destinations.mjs';
 import { VOCABULARY } from './shared/vocabulary-catalog.mjs';
 import {
-  COMPANION_SPOT, HOME_ITEMS, HOME_WORLDS, SCENE_ASPECT,
-  buyItem, clampToScene, getHome, getShopItems, moveItem, openHomeSave, unlockItem, writeHomeSave,
+  COMPANION_SPOT, HOME_ITEMS, HOME_WORLDS,
+  buyItem, clampToScene, depthAt, getHome, getShopItems, moveItem, openHomeSave, unlockItem, writeHomeSave,
 } from './shared/companion-home.mjs';
 import { playShow, showerStars } from './companion-home-shows.js';
 
@@ -55,6 +55,7 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
   let grab = null;
   let ignoreClickOn = null;
   let stopShow = () => {};
+  let stopShower = () => {};
   let sound = null;
 
   const root = document.createElement('section');
@@ -98,12 +99,10 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
     });
   }
 
-  const depthAt = (id, y) => Math.round((y + HOME_ITEMS[id][world].size / 2 * SCENE_ASPECT) * 10);
-
   function drawItemAt(element, { x, y }) {
     element.style.left = `${x}%`;
     element.style.top = `${y}%`;
-    element.style.zIndex = depthAt(element.dataset.id, y);
+    element.style.zIndex = depthAt(world, element.dataset.id, y);
   }
 
   function renderScene() {
@@ -213,7 +212,8 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
     }
     audio.pause();
     chime(WIN_NOTES);
-    showerStars(root);
+    stopShower();
+    stopShower = showerStars(root);
     unlockItem(home(), id);
     persist();
     show({ type: 'buy', target: id });
@@ -234,6 +234,7 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
   function leave() {
     cancelGrab();
     stopShow();
+    stopShower();
     audio.pause();
     void sound?.close();
     document.removeEventListener('keydown', onKeydown);
@@ -290,6 +291,8 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
   };
 
   function onKeydown(event) {
+    // The save client makes the page inert when this tab can no longer save.
+    if (root.inert) return;
     if (event.key === 'Escape') {
       actions[view.type === 'room' ? 'leave' : 'closeCard']();
       return;
