@@ -247,6 +247,10 @@ function setupUI() {
   // Color pickers
   document.querySelectorAll('.player-bubble').forEach((picker) => {
     const player = (picker as HTMLElement).dataset.player;
+    const savedFigure = player === '1' ? p1Figure : p2Figure;
+    picker.querySelectorAll<HTMLElement>('.figure-btn').forEach((btn) => {
+      btn.classList.toggle('is-selected', btn.dataset.figure === savedFigure);
+    });
 
     picker.querySelectorAll('.color-petal').forEach((petal) => {
       petal.addEventListener('click', () => {

@@ -97,6 +97,7 @@
       <section class="route" id="route" aria-label="שלבי המסע"></section>
 
       <div class="traveller" id="traveller" aria-label="לוטם נמצאת בשלב 4">
+        <span class="traveller-friend" aria-hidden="true"></span>
         <span class="traveller-shadow" aria-hidden="true"></span>
         <img id="traveller-image" src="../src/assets/characters/princess/princess_idle_1.webp" alt="">
       </div>
@@ -197,24 +198,7 @@
 
       <fieldset class="character-picker">
         <legend>תמונת הפרופיל</legend>
-        <div class="character-options">
-          <label>
-            <input type="radio" name="character" value="princess" required>
-            <span class="character-choice"><img src="../src/assets/characters/princess/princess_idle_1.webp" alt=""><strong>נסיכה</strong></span>
-          </label>
-          <label>
-            <input type="radio" name="character" value="dinosaur">
-            <span class="character-choice"><img src="../src/assets/characters/dinosaur/dinosaur_idle_1.webp" alt=""><strong>דינוזאור</strong></span>
-          </label>
-          <label>
-            <input type="radio" name="character" value="puppy">
-            <span class="character-choice"><img src="../src/assets/characters/puppy/puppy_idle_1.webp" alt=""><strong>כלבלב</strong></span>
-          </label>
-          <label>
-            <input type="radio" name="character" value="unicorn">
-            <span class="character-choice"><img src="../src/assets/characters/unicorn/unicorn_idle_1.webp" alt=""><strong>חד קרן</strong></span>
-          </label>
-        </div>
+        <div class="character-options" id="character-options"></div>
       </fieldset>
 
       <fieldset class="language-picker">

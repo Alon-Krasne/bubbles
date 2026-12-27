@@ -389,17 +389,27 @@ function buildRoutePoints(totalStages) {
   }
 
   const spacing = lengths.at(-1) / totalStages;
-  const points = Array.from({ length: totalStages }, (_, index) => {
+  let points = Array.from({ length: totalStages }, (_, index) => {
     const point = pointAt((index + 0.5) * spacing);
-    const wander = Math.sin(index * 0.82) * 2.3
-      + Math.sin(index * 0.27 + 2.1) * 1.1
-      + Math.sin(index * 1.53 + 0.6) * 0.5;
+    const along = 36 * index / totalStages;
+    const wander = Math.sin(along * 0.82) * 2.3
+      + Math.sin(along * 0.27 + 2.1) * 1.1
+      + Math.sin(along * 1.53 + 0.6) * 0.5;
     return {
       x: point.x + Math.cos(point.angle + Math.PI / 2) * wander,
       y: point.y + Math.sin(point.angle + Math.PI / 2) * wander,
     };
   });
 
+  // Round off the wander's zigzags, or spacing the stops apart turns them into sharp corners.
+  for (let pass = 0; pass < 2; pass += 1) {
+    points = points.map((point, index) => {
+      const before = points[index - 1];
+      const after = points[index + 1];
+      if (!before || !after) return point;
+      return { x: (before.x + 2 * point.x + after.x) / 4, y: (before.y + 2 * point.y + after.y) / 4 };
+    });
+  }
   spaceStageMarkers(points);
   return points;
 }

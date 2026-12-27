@@ -1,81 +1,20 @@
-import { Container, Graphics, Sprite, Text, Texture, Assets, AnimatedSprite } from 'pixi.js';
+import { Container, Graphics, Text, Texture, Assets, AnimatedSprite } from 'pixi.js';
 import { GlowFilter, DropShadowFilter } from 'pixi-filters';
 import { CHARACTER_SIZE, CHARACTER_SPEED, GROUND_HEIGHT } from '../game/config';
+import type { ProfileCharacter } from '../hostedActivity';
 
-// Figure sprite imports (static fallbacks)
-import unicornImg from '../assets/unicorn.webp';
-import dinosaurImg from '../assets/dinosaur.webp';
-import puppyImg from '../assets/puppy.webp';
-import princessImg from '../assets/princess.webp';
+const CHARACTER_FRAMES = import.meta.glob<string>('../assets/characters/*/*.webp', { eager: true, import: 'default' });
 
-// Animated unicorn frames
-import unicornIdle1 from '../assets/characters/unicorn/unicorn_idle_1.webp';
-import unicornIdle2 from '../assets/characters/unicorn/unicorn_idle_2.webp';
-import unicornWalk1 from '../assets/characters/unicorn/unicorn_walk_1.webp';
-import unicornWalk2 from '../assets/characters/unicorn/unicorn_walk_2.webp';
-import unicornWalk3 from '../assets/characters/unicorn/unicorn_walk_3.webp';
-import unicornCelebrate1 from '../assets/characters/unicorn/unicorn_celebrate_1.webp';
-import unicornCelebrate2 from '../assets/characters/unicorn/unicorn_celebrate_2.webp';
+export type FigureType = 'blob' | ProfileCharacter;
 
-// Animated puppy frames
-import puppyIdle1 from '../assets/characters/puppy/puppy_idle_1.webp';
-import puppyIdle2 from '../assets/characters/puppy/puppy_idle_2.webp';
-import puppyWalk1 from '../assets/characters/puppy/puppy_walk_1.webp';
-import puppyWalk2 from '../assets/characters/puppy/puppy_walk_2.webp';
-import puppyWalk3 from '../assets/characters/puppy/puppy_walk_3.webp';
-import puppyCelebrate1 from '../assets/characters/puppy/puppy_celebrate_1.webp';
-import puppyCelebrate2 from '../assets/characters/puppy/puppy_celebrate_2.webp';
-
-// Animated dinosaur frames
-import dinosaurIdle1 from '../assets/characters/dinosaur/dinosaur_idle_1.webp';
-import dinosaurIdle2 from '../assets/characters/dinosaur/dinosaur_idle_2.webp';
-import dinosaurWalk1 from '../assets/characters/dinosaur/dinosaur_walk_1.webp';
-import dinosaurWalk2 from '../assets/characters/dinosaur/dinosaur_walk_2.webp';
-import dinosaurWalk3 from '../assets/characters/dinosaur/dinosaur_walk_3.webp';
-import dinosaurCelebrate1 from '../assets/characters/dinosaur/dinosaur_celebrate_1.webp';
-import dinosaurCelebrate2 from '../assets/characters/dinosaur/dinosaur_celebrate_2.webp';
-
-// Animated princess frames
-import princessIdle1 from '../assets/characters/princess/princess_idle_1.webp';
-import princessIdle2 from '../assets/characters/princess/princess_idle_2.webp';
-import princessWalk1 from '../assets/characters/princess/princess_walk_1.webp';
-import princessWalk2 from '../assets/characters/princess/princess_walk_2.webp';
-import princessWalk3 from '../assets/characters/princess/princess_walk_3.webp';
-import princessCelebrate1 from '../assets/characters/princess/princess_celebrate_1.webp';
-import princessCelebrate2 from '../assets/characters/princess/princess_celebrate_2.webp';
-
-export type FigureType = 'blob' | 'unicorn' | 'dinosaur' | 'puppy' | 'princess';
-
-const FIGURE_PATHS: Record<string, string> = {
-  unicorn: unicornImg,
-  dinosaur: dinosaurImg,
-  puppy: puppyImg,
-  princess: princessImg,
-};
-
-// Animation frame definitions for animated characters
-const ANIMATED_FRAMES: Record<string, { idle: string[]; walk: string[]; celebrate: string[] }> = {
-  unicorn: {
-    idle: [unicornIdle1, unicornIdle2, unicornIdle1],
-    walk: [unicornWalk1, unicornWalk2, unicornWalk3, unicornWalk2],
-    celebrate: [unicornCelebrate1, unicornCelebrate2],
-  },
-  puppy: {
-    idle: [puppyIdle1, puppyIdle2, puppyIdle1],
-    walk: [puppyWalk1, puppyWalk2, puppyWalk3, puppyWalk2],
-    celebrate: [puppyCelebrate1, puppyCelebrate2],
-  },
-  dinosaur: {
-    idle: [dinosaurIdle1, dinosaurIdle2, dinosaurIdle1],
-    walk: [dinosaurWalk1, dinosaurWalk2, dinosaurWalk3, dinosaurWalk2],
-    celebrate: [dinosaurCelebrate1, dinosaurCelebrate2],
-  },
-  princess: {
-    idle: [princessIdle1, princessIdle2, princessIdle1],
-    walk: [princessWalk1, princessWalk2, princessWalk3, princessWalk2],
-    celebrate: [princessCelebrate1, princessCelebrate2],
-  },
-};
+function getAnimationFrames(figure: ProfileCharacter): Record<AnimationState, string[]> {
+  const frame = (pose: string) => CHARACTER_FRAMES[`../assets/characters/${figure}/${figure}_${pose}.webp`];
+  return {
+    idle: ['idle_1', 'idle_2', 'idle_1'].map(frame),
+    walk: ['walk_1', 'walk_2', 'walk_3', 'walk_2'].map(frame),
+    celebrate: ['celebrate_1', 'celebrate_2'].map(frame),
+  };
+}
 
 export interface CharacterConfig {
   x: number;
@@ -118,7 +57,6 @@ export class Character extends Container {
 
   private isGirl: boolean;
   private figureType: FigureType;
-  private figureSprite: Sprite | null = null;
 
   // Animated sprite support
   private animatedSprite: AnimatedSprite | null = null;
@@ -176,10 +114,8 @@ export class Character extends Container {
     // Build the body
     if (this.figureType === 'blob') {
       this.buildBlobBody();
-    } else if (ANIMATED_FRAMES[this.figureType]) {
-      this.loadAnimatedSprite();
     } else {
-      this.loadFigureSprite();
+      this.loadAnimatedSprite(this.figureType);
     }
 
     this.drawShadow();
@@ -265,12 +201,8 @@ export class Character extends Container {
     this.body.addChild(blob);
   }
 
-  private async loadAnimatedSprite() {
-    const frameDefs = ANIMATED_FRAMES[this.figureType];
-    if (!frameDefs) {
-      this.loadFigureSprite();
-      return;
-    }
+  private async loadAnimatedSprite(figure: ProfileCharacter) {
+    const frameDefs = getAnimationFrames(figure);
 
     try {
       // Load all textures
@@ -325,33 +257,7 @@ export class Character extends Container {
       this.body.addChild(this.animatedSprite);
       this.currentAnim = 'idle';
     } catch (e) {
-      console.warn('Failed to load animated sprite, falling back to static:', this.figureType, e);
-      this.loadFigureSprite();
-    }
-  }
-
-  private async loadFigureSprite() {
-    const path = FIGURE_PATHS[this.figureType];
-    if (!path) {
-      this.buildBlobBody();
-      return;
-    }
-
-    try {
-      const texture = await Assets.load(path);
-      this.figureSprite = new Sprite(texture);
-      this.figureSprite.anchor.set(0.5);
-      this.figureSprite.width = this.charWidth + 40;
-      this.figureSprite.height = this.charWidth + 40;
-      this.body.addChild(this.figureSprite);
-
-      // Add colored aura
-      const aura = new Graphics();
-      aura.circle(0, 5, (this.charWidth + 40) * 0.5);
-      aura.fill({ color: this.baseColor, alpha: 0.25 });
-      this.body.addChildAt(aura, 0);
-    } catch (e) {
-      console.warn('Failed to load figure sprite:', this.figureType, e);
+      console.warn('Failed to load animated sprite, falling back to blob:', figure, e);
       this.buildBlobBody();
     }
   }

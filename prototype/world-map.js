@@ -1,4 +1,5 @@
 import { openGallery } from './gallery.js';
+import { CHARACTERS } from './shared/characters.mjs';
 import { freePlayStages } from './shared/companion-games.mjs';
 import { openMagicBridge } from './magic-bridge.js';
 import { getGalleryKey } from './shared/gallery.mjs';
@@ -13,7 +14,7 @@ import {
   createTrackProgress,
   isStageUnlocked,
 } from './shared/track-progress.mjs';
-import { getTravellerPosition } from './shared/traveller-position.mjs';
+import { planTrailWalk, pointOnTrail } from './shared/trail-walk.mjs';
 import { completeReefStage, markReefStorySeen, openReefRoute, pendingReefStory, readReefRoute, setReefNextStage } from './shared/reef-progress.mjs';
 import { formatStarRating } from './shared/activity-scoring.mjs';
 import { saveStorage } from './shared/saves.mjs';
@@ -46,13 +47,6 @@ const DEFAULT_PROFILES = [
   { id: 'lotem', name: 'לוטם', character: 'princess', learningLanguage: 'en' },
   { id: 'tom', name: 'תום', character: 'dinosaur', learningLanguage: 'he' },
 ];
-
-const characterOptions = {
-  princess: { emoji: '🌸', label: 'נסיכה', directory: 'princess' },
-  dinosaur: { emoji: '🫧', label: 'דינוזאור', directory: 'dinosaur' },
-  puppy: { emoji: '🐶', label: 'כלבלב', directory: 'puppy' },
-  unicorn: { emoji: '🦄', label: 'חד קרן', directory: 'unicorn' },
-};
 
 const languageOptions = {
   en: { label: 'אנגלית', learningLabel: 'לומדים אנגלית' },
@@ -89,6 +83,14 @@ const worldCompleteCharacter = document.getElementById('world-complete-character
 const worldCompleteButton = document.getElementById('world-complete-button');
 const traveller = document.getElementById('traveller');
 const travellerImage = document.getElementById('traveller-image');
+let travellerPosition = 0;
+let travellerFacing = 1;
+let travellerHeading = 0;
+let travellerPose = 'idle_1';
+let travellerFrame = 0;
+let walkFrames = [];
+let isTravelling = false;
+let playOnArrival = false;
 const activityOverlay = document.getElementById('activity-overlay');
 const activityFrame = document.getElementById('activity-frame');
 const trailRouteShadow = document.getElementById('trail-route-shadow');
@@ -181,7 +183,7 @@ function validateWorldState() {
       && profile.name.length > 0
       && profile.name.length <= 12
       && profile.name === profile.name.trim()
-      && Object.prototype.hasOwnProperty.call(characterOptions, profile.character)
+      && Object.prototype.hasOwnProperty.call(CHARACTERS, profile.character)
       && Object.prototype.hasOwnProperty.call(languageOptions, profile.learningLanguage);
     if (!isValidProfile || profileIds.has(profile.id)) {
       throw new Error('Invalid persisted world profile');
@@ -329,11 +331,10 @@ function getRouteProgress(profileId = activeProfileId, destination = activeDesti
 }
 
 function getCharacterAsset(character, pose) {
-  const option = characterOptions[character];
-  if (!option) {
+  if (!Object.hasOwn(CHARACTERS, character)) {
     throw new Error(`Unknown character ${character}`);
   }
-  return `../src/assets/characters/${option.directory}/${option.directory}_${pose}_1.webp`;
+  return `../src/assets/characters/${character}/${character}_${pose}.webp`;
 }
 
 function hasFinishedWorldHandoff(forest, reef) {
@@ -426,7 +427,12 @@ function renderRoute() {
     }
 
     if (unlocked) {
-      button.addEventListener('click', () => selectStage(stage));
+      button.addEventListener('click', () => {
+        selectStage(stage);
+        walkTraveller(stage, () => {
+          if (isTravelling) finishTravelling();
+        });
+      });
     } else {
       const lock = document.createElement('span');
       lock.className = 'stage-lock';
@@ -615,24 +621,73 @@ function setJourneyCharacter(image, profile, destination) {
   image.hidden = isForest; portrait.hidden = !isForest;
   if (isForest) setCompanionPortrait(portrait, forestProgress[profile.id].character);
   else if (destination === 'reef') image.src = `./assets/reef/${forestProgress[profile.id].character}.webp`;
-  else image.src = getCharacterAsset(profile.character, 'celebrate');
+  else image.src = getCharacterAsset(profile.character, 'celebrate_1');
 }
 
-function updateTravellerAsset(pose = 'idle') {
-  const profile = getProfile();
-  const reef = mapWorld === 'reef';
-  traveller.classList.toggle('reef-portrait', reef);
-  if (activeDestination === 'forest') {
-    const friendId = forestProgress[profile.id].character;
-    travellerImage.hidden = !reef;
-    traveller.classList.toggle('forest-portrait', !reef);
-    if (reef) travellerImage.src = `./assets/reef/${friendId}.webp`;
-    else setCompanionPortrait(traveller, friendId);
-  } else {
-    travellerImage.hidden = false;
-    traveller.classList.remove('forest-portrait');
-    travellerImage.src = getCharacterAsset(profile.character, pose);
-  }
+function setTravellerStage(stage) {
+  traveller.dataset.stage = String(stage.id);
+  traveller.setAttribute('aria-label', `${getProfile().name} בשלב ${stage.id}`);
+}
+
+function getTrailPoints() {
+  return screenStages.map(({ x, y }) => ({ x: x / 100 * mapStage.clientWidth, y: y / 100 * mapStage.clientHeight }));
+}
+
+function drawTraveller({ position, facing, pose }) {
+  travellerPosition = position;
+  travellerFacing = facing;
+  travellerPose = pose;
+  const point = pointOnTrail(getTrailPoints(), position);
+  // `translate` moves in fractions of a pixel; left and top would snap and jitter.
+  traveller.style.translate = `${point.x}px ${point.y}px`;
+  traveller.classList.toggle('is-facing-left', facing < 0);
+  traveller.classList.toggle('is-walking', pose !== 'idle_1');
+  const source = getCharacterAsset(getProfile().character, pose);
+  if (travellerImage.getAttribute('src') !== source) travellerImage.src = source;
+}
+
+// Decode the walk frames before the first step so none of them flashes in late.
+function preloadWalk(character) {
+  walkFrames = ['walk_1', 'walk_2', 'walk_3'].map((pose) => {
+    const image = new Image();
+    image.src = getCharacterAsset(character, pose);
+    return image;
+  });
+}
+
+function placeTraveller(stage) {
+  cancelAnimationFrame(travellerFrame);
+  traveller.dataset.friend = getRouteProgress().character ?? '';
+  preloadWalk(getProfile().character);
+  setTravellerStage(stage);
+  travellerHeading = 0;
+  const position = screenStages.indexOf(stage);
+  const cameFrom = screenStages[position - 1];
+  drawTraveller({ position, facing: cameFrom && cameFrom.x > stage.x ? -1 : 1, pose: 'idle_1' });
+}
+
+function walkTraveller(stage, onArrive = () => {}) {
+  cancelAnimationFrame(travellerFrame);
+  setTravellerStage(stage);
+  const destination = screenStages.indexOf(stage);
+  const heading = Math.sign(destination - travellerPosition);
+  const walk = planTrailWalk(getTrailPoints(), travellerPosition, destination, travellerFacing,
+    { alreadyMoving: heading !== 0 && heading === travellerHeading });
+  travellerHeading = heading;
+  const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : walk.duration;
+  const startedAt = performance.now();
+  const step = (now) => {
+    const elapsed = Math.max(0, now - startedAt);
+    if (elapsed >= duration) {
+      travellerHeading = 0;
+      drawTraveller(walk.at(walk.duration));
+      onArrive();
+      return;
+    }
+    drawTraveller(walk.at(elapsed));
+    travellerFrame = requestAnimationFrame(step);
+  };
+  travellerFrame = requestAnimationFrame(step);
 }
 
 function enterJourney(requestedWorld = null) {
@@ -654,10 +709,10 @@ function renderJourneyFrontier() {
   loadJourneyStages();
   updateWorldDestinationChrome();
   updateStarTotal();
-  updateTravellerAsset();
   const stage = getCurrentStage();
   renderRoute();
-  positionTraveller(stage);
+  placeTraveller(stage);
+  centerStageInMap(stage);
   selectStage(stage);
   renderChapterLabels();
 }
@@ -803,21 +858,12 @@ function setProfile(profileId) {
   activeProfileId = profileId;
   localStorage.setItem(WORLD_ACTIVE_PROFILE_STORAGE_KEY, profileId);
   const profile = getProfile();
-  document.getElementById('profile-avatar').src = getCharacterAsset(profile.character, 'idle');
+  document.getElementById('profile-avatar').src = getCharacterAsset(profile.character, 'idle_1');
   document.getElementById('profile-name').textContent = profile.name;
   document.getElementById('profile-language').textContent = languageOptions[profile.learningLanguage].label;
   renderJourneyFrontier();
   renderProfileMenu();
   closeProfileMenu();
-}
-
-function positionTraveller(stage) {
-  const position = getTravellerPosition(stage);
-  traveller.dataset.stage = String(stage.id);
-  traveller.setAttribute('aria-label', `${getProfile().name} בשלב ${stage.id}`);
-  traveller.style.left = `${position.x + (isReefStage(stage) ? 4 : 0)}%`;
-  traveller.style.top = `${position.y}%`;
-  centerStageInMap(stage);
 }
 
 // On small screens the map can be larger than the viewport, so keep the
@@ -850,7 +896,7 @@ function renderProfileMenu() {
     button.dataset.profile = profile.id;
 
     const image = document.createElement('img');
-    image.src = getCharacterAsset(profile.character, 'idle');
+    image.src = getCharacterAsset(profile.character, 'idle_1');
     image.alt = '';
     const copy = document.createElement('span');
     const name = document.createElement('strong');
@@ -877,7 +923,7 @@ function renderGateProfiles() {
     chooseButton.dataset.profile = profile.id;
     chooseButton.setAttribute('aria-label', `למסלול של ${profile.name}`);
     const image = document.createElement('img');
-    image.src = getCharacterAsset(profile.character, 'idle');
+    image.src = getCharacterAsset(profile.character, 'idle_1');
     image.alt = '';
     const name = document.createElement('strong');
     name.textContent = profile.name;
@@ -936,6 +982,27 @@ function toggleProfileMenu() {
 function closeProfileMenu() {
   profileMenu.hidden = true;
   profileButton.setAttribute('aria-expanded', 'false');
+}
+
+function renderCharacterOptions() {
+  document.getElementById('character-options').replaceChildren(...Object.entries(CHARACTERS).map(([id, { label }]) => {
+    const option = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'character';
+    input.value = id;
+    input.required = true;
+    const choice = document.createElement('span');
+    choice.className = 'character-choice';
+    const image = document.createElement('img');
+    image.src = getCharacterAsset(id, 'idle_1');
+    image.alt = '';
+    const name = document.createElement('strong');
+    name.textContent = label;
+    choice.append(image, name);
+    option.append(input, choice);
+    return option;
+  }));
 }
 
 function openProfileEditor(profileId) {
@@ -1213,7 +1280,7 @@ function saveProfileFromEditor(event) {
   const learningLanguage = formData.get('learningLanguage');
   const companion = formData.get('forestCompanion');
   if (typeof character !== 'string'
-    || !Object.prototype.hasOwnProperty.call(characterOptions, character)
+    || !Object.prototype.hasOwnProperty.call(CHARACTERS, character)
     || typeof learningLanguage !== 'string'
     || !Object.prototype.hasOwnProperty.call(languageOptions, learningLanguage)) {
     throw new Error('Invalid profile editor selection');
@@ -1330,6 +1397,11 @@ freePlay.querySelector('[data-game="bridge"]').onclick = () => openMagicBridge()
 document.getElementById('free-close').onclick = () => freePlay.close();
 
 function launchSelectedStage() {
+  if (isTravelling || travellerHeading !== 0) {
+    setTravelling(true);
+    playOnArrival = true;
+    return;
+  }
   if (!selectedStage || !canPlayStage(selectedStage)) {
     return;
   }
@@ -1358,7 +1430,7 @@ function launchActivity(stage, practice) {
     levelId: stage.level,
     profileId: activeProfileId,
     profileName: profile.name,
-    profileEmoji: characterOptions[profile.character].emoji,
+    profileEmoji: CHARACTERS[profile.character].emoji,
     profileLanguage: profile.learningLanguage,
     profileCharacter: profile.character,
     destination: isReefStage(stage) ? 'reef' : activeDestination,
@@ -1444,16 +1516,37 @@ function setWorldInteractionLocked(locked) {
   });
 }
 
+// The map waits for the character to arrive when it walks on after a win, or once
+// Play is pressed during any walk. Play keeps keyboard focus, and pressing it
+// early opens the stage on arrival.
+function setTravelling(travelling) {
+  isTravelling = travelling;
+  playOnArrival = false;
+  document.querySelector('.world-chrome').inert = travelling;
+  route.inert = travelling;
+}
+
+function finishTravelling(milestone = null) {
+  const playNow = playOnArrival;
+  setTravelling(false);
+  if (milestone) showForestMilestone(milestone, true);
+  else if (playNow) launchSelectedStage();
+}
+
 function completeLaunchedStage(launch, stars = 3) {
   const profile = getProfile(launch.profileId);
   const destination = launch.destination;
   if (destination === 'reef') {
     const stageId = launch.stageId - FIRST_REGION_LENGTH;
+    const wasFrontier = reefProgress.currentStage === stageId;
     const worldComplete = stageId === REEF_JOURNEY_STAGES.length && !reefProgress.progress[stageId];
     completeReefStage(profile, stageId, stars, saveStorage);
     renderJourneyFrontier();
     const showingStory = showPendingJourneyStory();
-    return { worldComplete: worldComplete && !showingStory };
+    const walkTo = getCurrentStage();
+    if (showingStory || !wasFrontier || walkTo.id === launch.stageId) return { worldComplete: worldComplete && !showingStory };
+    placeTraveller(screenStages[stageId - 1]);
+    return { worldComplete: false, walkTo };
   }
   const progress = getRouteProgress(launch.profileId, destination);
   const completedStage = stages.find((stage) => stage.id === launch.stageId);
@@ -1500,15 +1593,9 @@ function completeLaunchedStage(launch, stars = 3) {
   updateStarTotal();
   renderRoute();
 
-  updateTravellerAsset('walk');
-  positionTraveller(nextStage);
-
-  window.setTimeout(() => {
-    updateTravellerAsset('idle');
-    selectStage(nextStage);
-    if (unlockedMilestone) showForestMilestone(unlockedMilestone, true);
-  }, 760);
-  return { worldComplete: false };
+  selectStage(nextStage);
+  centerStageInMap(nextStage);
+  return { worldComplete: false, walkTo: nextStage, milestone: unlockedMilestone };
 }
 
 function showWorldComplete(profile) {
@@ -1584,9 +1671,15 @@ function finishStage(completedLaunch, stars) {
   document.getElementById('launch-title').textContent = 'כל הכבוד!';
   launchOverlay.classList.add('is-visible');
   launchOverlay.setAttribute('aria-hidden', 'false');
+  if (result.walkTo) {
+    setTravelling(true);
+    setTravellerStage(result.walkTo);
+  }
   window.setTimeout(() => {
     launchOverlay.classList.remove('is-visible');
     launchOverlay.setAttribute('aria-hidden', 'true');
+    if (!result.walkTo) return;
+    walkTraveller(result.walkTo, () => finishTravelling(result.milestone));
   }, 1250);
 }
 
@@ -1753,10 +1846,12 @@ window.addEventListener('resize', () => {
   cancelAnimationFrame(labelLayoutFrame);
   labelLayoutFrame = requestAnimationFrame(() => {
     renderChapterLabels();
+    drawTraveller({ position: travellerPosition, facing: travellerFacing, pose: travellerPose });
     const currentStage = getCurrentStage();
     if (currentStage) centerStageInMap(currentStage);
   });
 });
+renderCharacterOptions();
 setProfile(activeProfileId);
 openGate();
 
