@@ -10,10 +10,20 @@ const copies = [
   ['src/assets/characters', 'dist/src/assets/characters'],
 ];
 
-copies.forEach(([source, destination]) => {
-  const target = resolve(root, destination);
-  mkdirSync(dirname(target), { recursive: true });
-  cpSync(resolve(root, source), target, { recursive: true });
-});
+async function copyPrototype() {
+  const { HOME_ITEMS } = await import('../prototype/shared/companion-home.mjs');
+  for (const language of ['en', 'he']) {
+    for (const id of Object.keys(HOME_ITEMS)) {
+      const clip = `src/assets/audio/vocabulary/${language}/words/${id}.mp3`;
+      copies.push([clip, `dist/${clip}`]);
+    }
+  }
+  copies.forEach(([source, destination]) => {
+    const target = resolve(root, destination);
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(resolve(root, source), target, { recursive: true });
+  });
+  console.log('Copied educational game prototypes into dist.');
+}
 
-console.log('Copied educational game prototypes into dist.');
+void copyPrototype();

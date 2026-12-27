@@ -1,6 +1,6 @@
 {
   "name": "bubbles-game",
-  "version": "7.38.0",
+  "version": "7.39.0",
   "description": "בועות! - A cooperative bubble-catching game for two players",
   "main": "index.html",
   "scripts": {
@@ -52,13 +52,15 @@
     "release": "npm version major --no-git-tag-version && bun run bundle",
     "test:forest": "node scripts/run-forest-acceptance.mjs",
     "test:gallery": "node scripts/test-gallery.mjs",
+    "test:companion-home": "node scripts/test-companion-home.mjs",
+    "test:companion-home-browser": "node scripts/run-companion-home.mjs",
     "test:profile-gate": "node scripts/test-profile-gate.mjs",
     "test:world-startup": "node scripts/test-world-startup.mjs",
     "test:painter": "node scripts/test-painter-content.mjs && node scripts/test-game-variation.mjs && node --experimental-strip-types scripts/test-painter-host.mjs && node scripts/test-level-renumber-reset.mjs",
     "pretest:painter-browser": "npm run build",
     "test:painter-browser": "node scripts/run-painter-acceptance.mjs",
     "test:project-contracts": "node --experimental-strip-types scripts/test-project-contracts.mjs",
-    "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:saves && npm run test:trail && npm run test:trail-walk && npm run test:companions && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
+    "check": "tsc --noEmit && node scripts/check-version.mjs && npm run test:project-contracts && npm run test:saves && npm run test:trail && npm run test:trail-walk && npm run test:companions && npm run test:companion-home && npm run test:reef-map && npm run test:vocabulary && npm run test:vocabulary-progression && npm run test:vocabulary-deck && npm run test:vocabulary-audio && npm run test:translations && npm run test:audio-playback && npm run test:painter && npm run test:storybook && npm run test:fast-start",
     "test:storybook": "node docs/visual-explainer/forest-song/sync-storybook.mjs --check",
     "test:magic-bridge-browser": "node scripts/test-magic-bridge-browser.mjs",
     "test:bridge-journey-browser": "node scripts/test-bridge-journey-browser.mjs"

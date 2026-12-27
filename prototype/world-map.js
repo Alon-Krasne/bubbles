@@ -1,7 +1,9 @@
+import { openCompanionHome } from './companion-home.js';
 import { openGallery } from './gallery.js';
 import { CHARACTERS } from './shared/characters.mjs';
 import { freePlayStages } from './shared/companion-games.mjs';
 import { openMagicBridge } from './magic-bridge.js';
+import { addStars, getHomeKey, openHomeSave } from './shared/companion-home.mjs';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -125,6 +127,9 @@ const trackResetCopy = document.getElementById('track-reset-copy');
 const cancelTrackResetButton = document.getElementById('cancel-track-reset-button');
 const confirmTrackResetButton = document.getElementById('confirm-track-reset-button');
 const trackResetStatus = document.getElementById('track-reset-status');
+const settingsStars = document.getElementById('settings-stars');
+const settingsStarTotal = document.getElementById('settings-star-total');
+const STAR_GIFT = 10;
 
 const forestCharacterPicker = document.getElementById('forest-character-picker');
 const forestPickerClose = document.getElementById('forest-picker-close');
@@ -1030,6 +1035,7 @@ function openProfileEditor(profileId) {
   deleteConfirm.hidden = true;
   profileForm.classList.remove('is-confirming-track-reset');
   trackResetSection.hidden = isCreating;
+  settingsStars.hidden = isCreating;
   trackResetConfirm.hidden = true;
   trackResetButton.disabled = false;
   trackResetStatus.textContent = '';
@@ -1045,10 +1051,15 @@ function openProfileEditor(profileId) {
     }
     trackWorldSelect.value = editorJourneyWorld;
     renderTrackResetOptions();
+    renderSettingsStars();
   }
   profileEditor.hidden = false;
   profileEditor.setAttribute('aria-hidden', 'false');
   profileNameInput.focus();
+}
+
+function renderSettingsStars() {
+  settingsStarTotal.textContent = String(openHomeSave(editingProfileId, saveStorage).stars);
 }
 
 function updateSettingsCompanion() {
@@ -1200,6 +1211,7 @@ function resetEditedProfileTrack() {
   trackResetConfirm.hidden = true;
   profileForm.classList.remove('is-confirming-track-reset');
   renderTrackResetOptions();
+  renderSettingsStars();
   trackResetStatus.textContent = changesProgress || needsHandoff
     ? `ההתקדמות בעולם ״${MAP_WORLD_TITLES[world]}״ נשמרה מיד. אין צורך ללחוץ על שמירה.`
     : `המסע ימשיך בעולם ״${MAP_WORLD_TITLES[world]}״.`;
@@ -1340,6 +1352,7 @@ function confirmProfileDeletion() {
   clearProfileRounds(deletedId);
   saveStorage.removeItem(`route-${deletedId}`);
   saveStorage.removeItem(getGalleryKey(deletedId));
+  saveStorage.removeItem(getHomeKey(deletedId));
   for (const lang of Object.keys(languageOptions)) {
     saveStorage.removeItem(getRouteKey(deletedId, 'forest', lang));
     saveStorage.removeItem(getRouteKey(deletedId, 'reef', lang));
@@ -1700,11 +1713,9 @@ function getJourneyStarTotal() {
 }
 
 function updateStarTotal() {
-  const earnedStars = getJourneyStarTotal();
-  const availableStarTotal = screenStages.at(-1).id * 3;
-  document.getElementById('star-total').textContent = String(earnedStars);
-  document.getElementById('star-total-max').textContent = `/${availableStarTotal}`;
-  document.querySelector('.star-total').setAttribute('aria-label', `${earnedStars} מתוך ${availableStarTotal} כוכבים`);
+  const { stars } = openHomeSave(activeProfileId, saveStorage);
+  document.getElementById('star-total').textContent = String(stars);
+  document.querySelector('.star-total').setAttribute('aria-label', `${stars} כוכבים`);
 }
 
 profileButton.addEventListener('click', toggleProfileMenu);
@@ -1734,6 +1745,10 @@ profileForm.querySelectorAll('[name="learningLanguage"]').forEach(input => {
   });
 });
 editorClose.addEventListener('click', () => closeProfileEditor());
+document.getElementById('add-stars-button').addEventListener('click', () => {
+  addStars(editingProfileId, STAR_GIFT, saveStorage);
+  renderSettingsStars();
+});
 deleteProfileButton.addEventListener('click', deleteEditedProfile);
 cancelDeleteButton.addEventListener('click', () => {
   deleteConfirm.hidden = true;
@@ -1811,7 +1826,9 @@ forestStoriesButton.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (document.querySelector('dialog[open]')) return;
+  // Only the save client makes the editor inert, when it locks the whole page because this tab can no longer save.
+  if (profileEditor.inert) return;
+  if (document.querySelector('dialog[open], .companion-home')) return;
   const modal = !forestMilestoneDialog.hidden ? forestMilestoneDialog : !forestCharacterPicker.hidden ? forestCharacterPicker : null;
   if (modal && event.key === 'Tab') {
     const controls = [...modal.querySelectorAll('button, select, video[controls]')].filter(control => control.getClientRects().length);
@@ -1864,3 +1881,20 @@ setProfile(activeProfileId);
 openGate();
 
 document.getElementById('gallery-button').addEventListener('click', () => openGallery(getProfile(), saveStorage));
+
+const companionHomeButton = document.getElementById('companion-home-button');
+companionHomeButton.addEventListener('click', () => {
+  closeProfileMenu();
+  world.inert = true;
+  openCompanionHome({
+    profile: getProfile(),
+    companion: getRouteProgress().character,
+    world: mapWorld,
+    storage: saveStorage,
+    onClose() {
+      world.inert = false;
+      updateStarTotal();
+      companionHomeButton.focus({ preventScroll: true });
+    },
+  });
+});

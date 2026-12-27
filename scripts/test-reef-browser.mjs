@@ -111,7 +111,10 @@ try {
   assert.equal(browser('get', 'url').trim(), mapUrl);
   assert.equal(evaluate("document.querySelectorAll('.world-stage').length"), 42, 'The finale stays on the Forest screen');
   assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '42');
-  assert.equal(evaluate("document.querySelector('#star-total-max').textContent"), '/126');
+  const forestStars = evaluate("document.querySelector('#star-total').textContent");
+  const finaleStars = evaluate(`JSON.parse(window.bubblesSaveClient.getItem('forest-route-${profileId}-en')).progress[42]`);
+  assert.ok(finaleStars >= 1 && finaleStars <= 3);
+  assert.equal(forestStars, String(41 * 3 + finaleStars), 'The map adds the finale stars to the 41 earlier stages');
   assert.equal(evaluate("document.querySelector('#world-complete-overlay').classList.contains('is-visible')"), false);
   browser('reload');
   enterJourney();
@@ -139,7 +142,7 @@ try {
   assert.equal(evaluate("document.querySelector('.map-scroll').scrollHeight"), mapHeight(), 'Reef scrolling ends at the edge of the artwork');
   assert.equal(evaluate("document.querySelector('#traveller').dataset.stage"), '43');
   assert.match(evaluate("getComputedStyle(document.querySelector('.traveller-friend')).backgroundImage"), /reef\/adva\.webp/);
-  assert.equal(evaluate("document.querySelector('#star-total-max').textContent"), '/252');
+  assert.equal(evaluate("document.querySelector('#star-total').textContent"), forestStars, 'The child keeps the same stars in the Reef');
   browser('set', 'viewport', '390', '844');
   browser('wait', '--fn', `(() => {
     const stop = document.querySelector('.world-stage[data-stage="43"]').getBoundingClientRect();
