@@ -438,7 +438,9 @@ function renderRoute() {
     if (unlocked) {
       button.addEventListener('click', () => {
         selectStage(stage);
-        walkTraveller(stage);
+        walkTraveller(stage, () => {
+          if (isTravelling) finishTravelling();
+        });
       });
     } else {
       const lock = document.createElement('span');
@@ -1403,7 +1405,8 @@ document.getElementById('free-play-button').onclick = openFreePlay;
 document.getElementById('free-close').onclick = () => freePlay.close();
 
 function launchSelectedStage() {
-  if (isTravelling) {
+  if (isTravelling || travellerHeading !== 0) {
+    setTravelling(true);
     playOnArrival = true;
     return;
   }
@@ -1509,13 +1512,21 @@ function setWorldInteractionLocked(locked) {
   });
 }
 
-// While the character walks on after a win the map waits for it to arrive. Play
-// keeps keyboard focus, and pressing it early opens the stage on arrival.
+// The map waits for the character to arrive when it walks on after a win, or once
+// Play is pressed during any walk. Play keeps keyboard focus, and pressing it
+// early opens the stage on arrival.
 function setTravelling(travelling) {
   isTravelling = travelling;
   playOnArrival = false;
   document.querySelector('.world-chrome').inert = travelling;
   route.inert = travelling;
+}
+
+function finishTravelling(milestone = null) {
+  const playNow = playOnArrival;
+  setTravelling(false);
+  if (milestone) showForestMilestone(milestone, true);
+  else if (playNow) launchSelectedStage();
 }
 
 function completeLaunchedStage(launch, stars = 3) {
@@ -1660,12 +1671,7 @@ function handleActivityMessage(event) {
     launchOverlay.classList.remove('is-visible');
     launchOverlay.setAttribute('aria-hidden', 'true');
     if (!result.walkTo) return;
-    walkTraveller(result.walkTo, () => {
-      const playNow = playOnArrival;
-      setTravelling(false);
-      if (result.milestone) showForestMilestone(result.milestone, true);
-      else if (playNow) launchSelectedStage();
-    });
+    walkTraveller(result.walkTo, () => finishTravelling(result.milestone));
   }, 1250);
 }
 

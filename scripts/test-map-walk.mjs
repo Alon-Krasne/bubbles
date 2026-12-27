@@ -44,6 +44,36 @@ try {
   const back = recordWalk(`document.querySelector('.world-stage[data-stage="1"]').click()`);
   checkWalk(back, 1);
   assert.equal(back.seen.at(-1).facingLeft, stop(1).x < stop(2).x, 'faces the way it walks');
+  // Play during a walk to a tapped stop waits for the character, then opens that stop.
+  const early = evaluate(`new Promise((resolve, reject) => {
+    const tap = id => document.querySelector('.world-stage[data-stage="' + id + '"]').click();
+    const traveller = document.querySelector('#traveller'), frame = document.querySelector('#activity-frame');
+    const deadline = setTimeout(() => reject(new Error('Play never opened the stage')), 8000);
+    let openedMidWalk = false, pressed = false, locked = false;
+    tap(1);
+    setTimeout(() => tap(3), 200);
+    setTimeout(() => { document.querySelector('#play-button').click(); pressed = true;
+      locked = document.querySelector('#route').inert && document.querySelector('.world-chrome').inert; }, 300);
+    const watch = () => {
+      const open = document.querySelector('#launch-overlay').classList.contains('is-visible') || frame.hasAttribute('src');
+      if (open && traveller.classList.contains('is-walking')) openedMidWalk = true;
+      if (pressed && frame.hasAttribute('src')) { clearTimeout(deadline);
+        const [x, y] = traveller.style.translate.split(' ').map(parseFloat);
+        resolve({ openedMidWalk, locked, x, y, stage: new URL(frame.src).searchParams.get('stage') }); return; }
+      requestAnimationFrame(watch);
+    };
+    watch();
+  })`);
+  assert.equal(early.openedMidWalk, false, 'Play waits until the character arrives');
+  assert.equal(early.locked, true, 'nothing else can be opened while Play is waiting');
+  assert.equal(early.stage, '3', 'Play opens the stop tapped last');
+  assert.ok(isAt(early, 3), 'the character is standing on it');
+  browser('wait', '#activity-overlay.is-visible');
+  evaluate(`(() => { const frame = document.querySelector('#activity-frame'); const params = new URL(frame.src).searchParams;
+    frame.contentWindow.eval('parent.postMessage(' + JSON.stringify({ type: 'bubbles.activity.exit', version: 1, stageId: 3,
+      activityId: params.get('activity'), levelId: params.get('level'), profileId: 'lotem' }) + ', location.origin)'); return true; })()`);
+  browser('wait', '300');
+  assert.equal(evaluate(`document.querySelector('#route').inert || document.querySelector('.world-chrome').inert`), false, 'the map unlocks afterwards');
   checkWalk(recordWalk(`document.querySelector('.world-stage[data-stage="4"]').click()`), 4);
 
   browser('click', '#play-button');
