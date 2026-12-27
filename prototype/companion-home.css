@@ -295,20 +295,8 @@
 .home-worlds .home-icon { width: 1.6em; height: 1.6em; }
 .home-worlds [aria-pressed="true"] { background: linear-gradient(#5f9f2f, #3a7526); box-shadow: inset 0 2px 2px #d4fc8399; }
 .companion-home[data-world="reef"] .home-worlds [aria-pressed="true"] { background: linear-gradient(#1a8fae, #1166ad); }
-.companion-home .home-balance { padding: 0 calc(var(--unit) * .6) 0 calc(var(--unit) * 1); font-size: max(20px, calc(var(--unit) * 2.9)); }
-.home-balance.is-growing { animation: home-grow .55s ease-out; }
-@keyframes home-grow { 0% { scale: 1.3; } }
+.companion-home .home-balance { display: flex; align-items: center; gap: .3em; padding: 0 calc(var(--unit) * 1.4); font-size: max(20px, calc(var(--unit) * 2.9)); }
 .home-icon-star { stroke-width: 1.65; width: 1.6em; height: 1.6em; }
-.home-plus {
-  display: grid;
-  place-items: center;
-  width: 1.4em;
-  height: 1.4em;
-  border-radius: 50%;
-  background: linear-gradient(#4f9a34, #2f7d38);
-  color: #fff;
-}
-.home-plus .home-icon { width: .85em; height: .85em; }
 .companion-home :is(.home-leave, .home-close) {
   flex: none;
   width: max(48px, calc(var(--unit) * 6.5));

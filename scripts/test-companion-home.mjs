@@ -19,7 +19,7 @@ setRoute('lotem', 'forest', 'he', { 1: 1 });
 setRoute('lotem', 'reef', 'en', { 1: 3 });
 let save = openHomeSave('lotem', storage);
 assert.equal(save.stars, 9, 'Stars from both worlds and both languages are spendable');
-assert.equal(openHomeSave('lotem', storage).stars, 9, 'Opening the home again credits nothing new');
+assert.equal(openHomeSave('lotem', storage).stars, 9, 'Opening the home again adds nothing');
 assert.equal(openHomeSave('tom', storage).stars, 0, 'Wallets are separate per child');
 
 const home = getHome(save, 'forest', 'nevet');
@@ -39,11 +39,11 @@ assert.equal(getHome(save, 'forest', 'adva').items.octopus, undefined, 'Each com
 assert.equal(getHome(save, 'reef', 'nevet').items.shark, undefined, 'Each world has a separate home');
 
 setRoute('lotem', 'forest', 'en', {});
-assert.equal(openHomeSave('lotem', storage).stars, 4, 'A track reset takes nothing back');
-setRoute('lotem', 'forest', 'en', { 1: 3, 2: 2 });
-assert.equal(openHomeSave('lotem', storage).stars, 4, 'Replaying the same stars does not pay twice');
-setRoute('lotem', 'forest', 'en', { 1: 3, 2: 3 });
-assert.equal(openHomeSave('lotem', storage).stars, 5, 'A new best pays the difference');
+assert.equal(openHomeSave('lotem', storage).stars, 0, 'A track reset removes its stars and never leaves a debt');
+setRoute('lotem', 'forest', 'en', { 1: 2 });
+assert.equal(openHomeSave('lotem', storage).stars, 2, 'Playing the course again earns stars again');
+setRoute('lotem', 'forest', 'en', { 1: 3 });
+assert.equal(openHomeSave('lotem', storage).stars, 3, 'A better score adds the difference');
 
 const poor = openHomeSave('poor', storage);
 const poorHome = getHome(poor, 'forest', 'nevet');

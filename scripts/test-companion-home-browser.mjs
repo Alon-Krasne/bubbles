@@ -10,6 +10,7 @@ const run = (fn, ...args) => JSON.parse(browser('eval', '--json', `(${fn})(...${
 const click = selector => browser('click', selector);
 const settle = () => browser('wait', '350');
 const stars = () => Number(run(() => document.querySelector('.home-balance > span').textContent));
+const mapStars = () => Number(run(() => document.getElementById('star-total').textContent));
 const savedHome = profile => run(id => JSON.parse(window.bubblesSaveClient.getItem(`home-${id}`)), profile);
 const centerOf = id => run(item => {
   const rect = document.querySelector(`.home-item[data-id="${item}"]`).getBoundingClientRect();
@@ -66,7 +67,8 @@ const parts = {
   },
   play() {
     openHome('lotem');
-    assert.equal(stars(), 10, 'The wallet holds the stars earned on the journey');
+    assert.equal(mapStars(), 10);
+    assert.equal(stars(), 10, 'The home shows the same stars as the map');
 
     click('.home-tile[data-id="volcano"]');
     assert.equal(run(() => document.querySelector('.home-card h2 span').textContent), 'Find the volcano');
@@ -136,22 +138,36 @@ const parts = {
     assert.equal(stars(), 1);
     click('.home-tile[data-id="moon"]');
     click('.home-option[data-id="moon"]');
-    assert.equal(run(() => document.querySelector('.home-buy').dataset.act), 'earn', 'A short balance offers a way to earn');
+    assert.equal(run(() => document.querySelector('.home-buy').dataset.act), 'leave', 'A short balance sends the child to the course');
     click('.home-buy');
-    const earnWord = run(() => document.querySelector('.home-card h2 span').textContent.replace('Find the ', ''));
-    click(`.home-option[data-id="${earnWord}"]`);
-    assert.deepEqual(run(() => [document.querySelector('.home-card').dataset.card, document.querySelector('.home-card .home-word').textContent]), ['buy', 'moon'],
-      'Earning stars returns to the item the child wanted');
+    assert.equal(mapStars(), 1, 'Buying takes stars from the number on the map');
+
+    click('#play-button');
+    browser('wait', '#activity-overlay.is-visible');
+    run(() => {
+      const frame = document.getElementById('activity-frame');
+      const launch = new URL(frame.src).searchParams;
+      frame.contentWindow.eval(`parent.postMessage(${JSON.stringify({
+        type: 'bubbles.activity.complete', version: 1, stars: 3, stageId: Number(launch.get('stage')),
+        activityId: launch.get('activity'), levelId: launch.get('level'), profileId: launch.get('profile'),
+      })}, location.origin)`);
+    });
+    browser('wait', '#forest-milestone-dialog:not([hidden])');
+    assert.equal(mapStars(), 4, 'Finishing a course stage adds its stars');
+    click('#forest-milestone-play-btn');
+    click('#companion-home-button');
     assert.equal(stars(), 4);
+    click('.home-tile[data-id="moon"]');
     click('.home-buy');
     assert.equal(stars(), 1);
     assert.ok(itemsCanBeGrabbed(), 'All six items fit');
 
     click('.home-worlds [data-id="reef"]');
     assert.equal(run(() => document.querySelectorAll('.home-item').length), 3, 'The Reef home has its own items');
-    assert.equal(stars(), 1, 'Both homes share one wallet');
+    assert.equal(stars(), 1, 'Both homes share the same stars');
     browser('press', 'Escape');
     assert.equal(run(() => document.querySelector('.companion-home') === null && !document.getElementById('world').inert), true, 'Escape returns to the map');
+    assert.equal(mapStars(), 1, 'The map and the home always show one balance');
     run(() => window.bubblesSaveClient.flush());
 
     const saved = savedHome('lotem');
@@ -162,7 +178,7 @@ const parts = {
   },
   layouts() {
     openHome('tom');
-    assert.equal(stars(), 10, 'Another child has a separate wallet');
+    assert.equal(stars(), 10, 'Another child has separate stars');
     click('.home-tile[data-id="volcano"]');
     assert.deepEqual(run(() => {
       const heading = document.querySelector('.home-card h2');

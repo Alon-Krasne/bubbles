@@ -15,7 +15,6 @@ export const HOME_ITEMS = {
   moon: { cost: 3, hebrewWithThe: 'הירח', forest: { size: 14, x: 66, y: 29 }, reef: { size: 14, x: 68.5, y: 29 } },
 };
 
-export const CHALLENGE_STARS = 3;
 export const SCENE_ASPECT = 1.6;
 export const COMPANION_SPOT = { x: 50, y: 54, size: 16 };
 const SCENE_TOP = 15.5;
@@ -28,9 +27,9 @@ export const getHomeKey = profileId => `home-${profileId}`;
 export function openHomeSave(profileId, storage) {
   const saved = storage.getItem(getHomeKey(profileId));
   const save = saved === null
-    ? { stars: 0, creditedRoutes: {}, hasMovedItem: false, homes: {} }
+    ? { stars: 0, countedRoutes: {}, hasMovedItem: false, homes: {} }
     : JSON.parse(saved);
-  creditJourneyStars(save, profileId, storage);
+  countCourseStars(save, profileId, storage);
   writeHomeSave(profileId, save, storage);
   return save;
 }
@@ -39,20 +38,19 @@ export function writeHomeSave(profileId, save, storage) {
   storage.setItem(getHomeKey(profileId), JSON.stringify(save));
 }
 
-// Credits only stars above the highest total seen, so resetting a track and replaying it never pays twice.
-function creditJourneyStars(save, profileId, storage) {
+function countCourseStars(save, profileId, storage) {
   for (const world of Object.keys(HOME_WORLDS)) {
     for (const language of ['en', 'he']) {
       const key = getRouteKey(profileId, world, language);
       const route = storage.getItem(key);
       if (route === null) continue;
       const earned = Object.values(JSON.parse(route).progress).reduce((total, stars) => total + stars, 0);
-      const credited = save.creditedRoutes[key] ?? 0;
-      if (earned <= credited) continue;
-      save.stars += earned - credited;
-      save.creditedRoutes[key] = earned;
+      save.stars += earned - (save.countedRoutes[key] ?? 0);
+      save.countedRoutes[key] = earned;
     }
   }
+  // A track reset can remove stars that the child already spent.
+  save.stars = Math.max(0, save.stars);
 }
 
 export function getHome(save, world, companion) {

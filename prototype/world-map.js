@@ -2,7 +2,7 @@ import { openCompanionHome } from './companion-home.js';
 import { openGallery } from './gallery.js';
 import { CHARACTERS } from './shared/characters.mjs';
 import { freePlayStages } from './shared/companion-games.mjs';
-import { getHomeKey } from './shared/companion-home.mjs';
+import { getHomeKey, openHomeSave } from './shared/companion-home.mjs';
 import { getGalleryKey } from './shared/gallery.mjs';
 import { FOREST_CAPTIONS } from './shared/forest-captions.mjs';
 import { REEF_CAPTIONS } from './shared/reef-captions.mjs';
@@ -1687,11 +1687,9 @@ function getJourneyStarTotal() {
 }
 
 function updateStarTotal() {
-  const earnedStars = getJourneyStarTotal();
-  const availableStarTotal = screenStages.at(-1).id * 3;
-  document.getElementById('star-total').textContent = String(earnedStars);
-  document.getElementById('star-total-max').textContent = `/${availableStarTotal}`;
-  document.querySelector('.star-total').setAttribute('aria-label', `${earnedStars} מתוך ${availableStarTotal} כוכבים`);
+  const { stars } = openHomeSave(activeProfileId, saveStorage);
+  document.getElementById('star-total').textContent = String(stars);
+  document.querySelector('.star-total').setAttribute('aria-label', `${stars} כוכבים`);
 }
 
 profileButton.addEventListener('click', toggleProfileMenu);
@@ -1863,6 +1861,7 @@ companionHomeButton.addEventListener('click', () => {
     storage: saveStorage,
     onClose() {
       world.inert = false;
+      updateStarTotal();
       companionHomeButton.focus({ preventScroll: true });
     },
   });

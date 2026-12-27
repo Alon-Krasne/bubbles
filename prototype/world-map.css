@@ -342,11 +342,6 @@ body[data-loading] #profile-gate {
   font-size: 27px;
 }
 
-.star-total small {
-  font-size: 16px;
-  font-weight: 900;
-}
-
 .chapter-labels {
   position: absolute;
   z-index: 9;
@@ -2873,7 +2868,6 @@ body[data-loading] #profile-gate {
 .world-chrome .star-total { height:44px; min-width:0; border:1px solid #f0d19399; border-radius:24px; background:#142d3ef5; color:#ffe8b4; padding:0 12px; gap:4px; }
 .world-chrome .star-total > span { font-size:26px; }
 .world-chrome .star-total strong { font-size:22px; }
-.world-chrome .star-total small { font-size:12px; color:#d5e4dc; }
 .world-chrome .profile-menu { top:68px; }
 @media(max-width:900px) {
  .world-chrome { height:auto; gap:8px; left:12px; right:12px; grid-template-columns:auto 1fr; }

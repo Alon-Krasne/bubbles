@@ -1,7 +1,7 @@
 import { FOREST_CHARACTERS } from './shared/destinations.mjs';
 import { VOCABULARY } from './shared/vocabulary-catalog.mjs';
 import {
-  CHALLENGE_STARS, COMPANION_SPOT, HOME_ITEMS, HOME_WORLDS, SCENE_ASPECT,
+  COMPANION_SPOT, HOME_ITEMS, HOME_WORLDS, SCENE_ASPECT,
   buyItem, clampToScene, getHome, getShopItems, moveItem, openHomeSave, unlockItem, writeHomeSave,
 } from './shared/companion-home.mjs';
 import { playShow, showerStars } from './companion-home-shows.js';
@@ -18,7 +18,6 @@ const SYMBOLS = `<svg class="home-symbols" aria-hidden="true"><defs>
   <symbol id="home-forest" viewBox="0 0 32 32"><path d="M8 24C-1 12 14 4 29 3C29 18 23 31 8 24Z" fill="#a9db47" stroke="#356728" stroke-width="1.5"/><path d="M8 24Q19 17 29 3Q30 32 8 24" fill="#5fa638" stroke="none"/><path d="M3 29Q10 18 23 10M11 20L12 13M14 18L21 18" fill="none" stroke="#fff7bd" stroke-width="2.3"/></symbol>
   <symbol id="home-reef" viewBox="0 0 32 32"><path d="M10 26C3 21 -2 14 4 11Q3 6 9 6Q11 1 16 4Q21 1 23 6Q29 6 28 11C34 14 29 21 22 26L23 29H9Z" fill="#ffa68d" stroke="#974350" stroke-width="1.6"/><path d="M5 12L13 23L10 7M16 5V23M27 12L19 23L22 7M10 26H22" fill="none" stroke="#ffe5bc" stroke-width="2"/></symbol>
   <symbol id="home-down" viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></symbol>
-  <symbol id="home-add" viewBox="0 0 24 24"><path d="M12 3V21M3 12H21"/></symbol>
   <symbol id="home-close" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></symbol>
   <symbol id="home-tick" viewBox="0 0 24 24"><path d="M4 13L10 19L21 6"/></symbol>
   <symbol id="home-speaker" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 8H6L12 3V21L6 16H2Z"/><path d="M15 8Q19 12 15 16M18.5 5Q25 12 18.5 19" stroke-width="2.2"/></symbol>
@@ -50,10 +49,9 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
   const undoStacks = new Map();
   let world = startWorld;
   let companion = ownCompanion;
-  // One of: room, friends, unlock { target, options }, earn { target, options, forItem }, buy { target }.
+  // One of: room, friends, unlock { target, options }, buy { target }.
   let view = { type: 'room' };
   let spokenItem = null;
-  let lastEarnWord = null;
   let grab = null;
   let ignoreClickOn = null;
   let stopShow = () => {};
@@ -123,7 +121,7 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
   function renderHud() {
     hud.innerHTML = `<button type="button" class="home-pill home-who" data-act="friends"><span class="home-avatar" data-friend="${companion}"></span>${FOREST_CHARACTERS[companion].name}${icon('down')}</button>
       <div class="home-worlds" role="group" aria-label="איזה בית?">${Object.entries(HOME_WORLDS).map(([id, { title }]) => `<button type="button" data-act="world" data-id="${id}" aria-pressed="${id === world}">${icon(id)}${title}</button>`).join('')}</div>
-      <button type="button" class="home-pill home-balance" data-act="earn" aria-label="${save.stars} כוכבים. צוברים עוד">${icon('star')}<span>${save.stars}</span><span class="home-plus">${icon('add')}</span></button>
+      <div class="home-pill home-balance" role="img" aria-label="${save.stars} כוכבים">${icon('star')}<span>${save.stars}</span></div>
       <button type="button" class="home-leave" data-act="leave" aria-label="חזרה למפה">${icon('close')}</button>`;
   }
 
@@ -144,14 +142,13 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
     return `<h2 dir="${language === 'he' ? 'rtl' : 'ltr'}"><button type="button" class="home-listen" data-act="hear" aria-label="שומעים שוב">${icon('speaker')}</button><span lang="${language}">${question}</span></h2>`;
   }
 
-  function challengeCard(instruction) {
-    return `${questionMarkup(view.target)}<div class="home-options">${view.options.map(id => `<button type="button" class="home-option" data-act="answer" data-id="${id}" aria-label="${word(id)}">${itemArt(id)}</button>`).join('')}</div><p class="home-hint" role="status">${instruction}</p>`;
+  function challengeCard() {
+    return `${questionMarkup(view.target)}<div class="home-options">${view.options.map(id => `<button type="button" class="home-option" data-act="answer" data-id="${id}" aria-label="${word(id)}">${itemArt(id)}</button>`).join('')}</div><p class="home-hint" role="status">מוצאים את התמונה ופותחים את הפריט בחנות</p>`;
   }
 
   const cards = {
     friends: () => `<h2>הבית של מי?</h2><div class="home-options">${Object.values(FOREST_CHARACTERS).map(({ id, name }) => `<button type="button" class="home-option" data-act="visit" data-id="${id}"><span class="home-portrait" data-friend="${id}"></span>${name}</button>`).join('')}</div>`,
-    unlock: () => challengeCard('מוצאים את התמונה ופותחים את הפריט בחנות'),
-    earn: () => challengeCard(`מוצאים את התמונה ומקבלים ${CHALLENGE_STARS} כוכבים`),
+    unlock: challengeCard,
     buy: () => {
       const { target } = view;
       const { cost } = HOME_ITEMS[target];
@@ -160,7 +157,7 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
         <div class="home-wallet" dir="ltr">${icon('star')}${save.stars}<span>${canBuy ? '→' : '/'}</span>${icon('star')}${canBuy ? save.stars - cost : cost}</div>
         ${canBuy
     ? `<button type="button" class="home-buy" data-act="buy">קונים ${icon('star')}${cost}</button>`
-    : `<button type="button" class="home-buy" data-act="earn">צוברים כוכבים ${icon('star')}</button>`}`;
+    : `<button type="button" class="home-buy" data-act="leave">משחקים במסע ומקבלים ${icon('star')}</button>`}`;
     },
   };
 
@@ -202,8 +199,8 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
     stopShow = playShow(scene, id, world, home().items[id]);
   }
 
-  function challenge(type, target, extra = {}) {
-    show({ type, target, options: pickOptions(target), ...extra });
+  function challenge(target) {
+    show({ type: 'unlock', target, options: pickOptions(target) });
     speak(target);
   }
 
@@ -217,16 +214,9 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
     audio.pause();
     chime(WIN_NOTES);
     showerStars(root);
-    if (view.type === 'unlock') {
-      unlockItem(home(), id);
-      persist();
-      show({ type: 'buy', target: id });
-      return;
-    }
-    save.stars += CHALLENGE_STARS;
+    unlockItem(home(), id);
     persist();
-    show(view.forItem ? { type: 'buy', target: view.forItem } : { type: 'room' });
-    root.querySelector('.home-balance').classList.add('is-growing');
+    show({ type: 'buy', target: id });
   }
 
   function place(id, from, wanted) {
@@ -281,12 +271,7 @@ export function openCompanionHome({ profile, companion: ownCompanion, world: sta
     shop(id) {
       if (home().items[id]) touchItem(id);
       else if (home().unlocked.includes(id)) show({ type: 'buy', target: id });
-      else challenge('unlock', id);
-    },
-    earn() {
-      const target = pickRandom(Object.keys(HOME_ITEMS).filter(id => id !== lastEarnWord));
-      lastEarnWord = target;
-      challenge('earn', target, { forItem: view.type === 'buy' ? view.target : null });
+      else challenge(id);
     },
     hear: () => speak(view.target),
     answer,
