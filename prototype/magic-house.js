@@ -1,3 +1,4 @@
+import { CHARACTERS } from './shared/characters.mjs';
 import { getActivitySavePrefix } from './shared/destinations.mjs';
 import { calculateMasteryStars, formatStarRating } from './shared/activity-scoring.mjs';
 import {
@@ -38,42 +39,9 @@ const PROFILES = {
   },
 };
 
-const CHARACTER_ASSETS = Object.freeze({
-  princess: {
-    idleCharacter: '../src/assets/characters/princess/princess_idle_1.webp',
-    happyCharacter: '../src/assets/characters/princess/princess_celebrate_1.webp',
-  },
-  dinosaur: {
-    idleCharacter: '../src/assets/characters/dinosaur/dinosaur_idle_1.webp',
-    happyCharacter: '../src/assets/characters/dinosaur/dinosaur_celebrate_1.webp',
-  },
-  puppy: {
-    idleCharacter: '../src/assets/characters/puppy/puppy_idle_1.webp',
-    happyCharacter: '../src/assets/characters/puppy/puppy_celebrate_1.webp',
-  },
-  unicorn: {
-    idleCharacter: '../src/assets/characters/unicorn/unicorn_idle_1.webp',
-    happyCharacter: '../src/assets/characters/unicorn/unicorn_celebrate_1.webp',
-  },
-});
-
 const LANGUAGE_LABELS = Object.freeze({
   en: 'אנגלית',
   he: 'עברית',
-});
-
-const HEBREW_GRAMMAR_BY_CHARACTER = Object.freeze({
-  princess: 'female',
-  dinosaur: 'male',
-  puppy: 'male',
-  unicorn: 'female',
-});
-
-const CHARACTER_EMOJIS = Object.freeze({
-  princess: '🌸',
-  dinosaur: '🫧',
-  puppy: '🐶',
-  unicorn: '🦄',
 });
 
 const ACTIVITY_MESSAGE_VERSION = 1;
@@ -140,7 +108,6 @@ function readHostContext() {
   const profileCharacter = params.get('profileCharacter');
   const stageId = Number(params.get('stage'));
   const destination = params.get('destination');
-  const characterAssets = CHARACTER_ASSETS[profileCharacter];
   const destinationValid = ['forest', 'wonder', 'reef'].includes(destination);
   const levels = destinationValid ? getDestinationGameLevels(destination) : null;
   const route = destination === 'reef' ? REEF_JOURNEY_STAGES : TRAIL_STAGES;
@@ -158,8 +125,8 @@ function readHostContext() {
     || profileName !== profileName.trim()
     || !profileEmoji
     || !Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, profileLanguage)
-    || !Object.prototype.hasOwnProperty.call(CHARACTER_ASSETS, profileCharacter)
-    || CHARACTER_EMOJIS[profileCharacter] !== profileEmoji) {
+    || !Object.prototype.hasOwnProperty.call(CHARACTERS, profileCharacter)
+    || CHARACTERS[profileCharacter].emoji !== profileEmoji) {
     throw new Error('Invalid Magic House host context');
   }
 
@@ -173,9 +140,10 @@ function readHostContext() {
     profile: {
       name: profileName,
       primary: profileLanguage,
-      gender: HEBREW_GRAMMAR_BY_CHARACTER[profileCharacter],
+      gender: CHARACTERS[profileCharacter].gender,
       languageLabel: LANGUAGE_LABELS[profileLanguage],
-      ...characterAssets,
+      idleCharacter: `../src/assets/characters/${profileCharacter}/${profileCharacter}_idle_1.webp`,
+      happyCharacter: `../src/assets/characters/${profileCharacter}/${profileCharacter}_celebrate_1.webp`,
     },
   };
 }

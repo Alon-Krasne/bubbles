@@ -4,7 +4,11 @@
     "unicorn": "soft pastel rainbow mane (pink, purple, mint, blue curls), cream/white body, big sparkly purple anime eyes with star reflections, rounded chubby blob-like proportions, spiral horn with pastel gradient, cute kawaii aesthetic.",
     "dinosaur": "soft pastel gradient body (mint green to light pink), big sparkly rainbow anime eyes with star reflections, rounded chubby blob-like proportions, small cute spikes on back (pastel yellow), short T-rex arms, cute kawaii aesthetic.",
     "puppy": "soft cream/peach fluffy body, floppy pastel blue ears, big sparkly rainbow anime eyes with star reflections, rounded chubby blob-like proportions, small wagging tail, pink nose, cute kawaii aesthetic.",
-    "princess": "rainbow gradient blob body (pink to yellow to mint green to sky blue to lavender), small sparkly golden tiara on top, big sparkly anime eyes with star reflections, rounded chubby blob-like proportions, rosy cheeks, cute kawaii aesthetic."
+    "princess": "rainbow gradient blob body (pink to yellow to mint green to sky blue to lavender), small sparkly golden tiara on top, big sparkly anime eyes with star reflections, rounded chubby blob-like proportions, rosy cheeks, cute kawaii aesthetic.",
+    "girl": "warm-brown hair in two puffy pigtails with coral ties, lavender t-shirt with one pink heart, full-length teal leggings, coral sneakers, two-head-tall chibi proportions, rosy cheeks, big sparkly star-reflection eyes.",
+    "boy": "short tousled warm-brown hair, sky-blue t-shirt with one yellow star, mint-green knee shorts, white-and-yellow sneakers, two-head-tall chibi proportions, rosy cheeks, big sparkly star-reflection eyes.",
+    "kitten": "soft pastel-orange tabby, cream belly and muzzle, peach stripes, pink inner ears and nose, curled striped tail, lilac collar with a gold bell, standing upright on two legs, big sparkly star-reflection eyes.",
+    "bunny": "soft lilac-grey fur, white belly and fluffy white tail, long ears with pink inside, pink nose, small mint bandana, standing upright on two legs, big sparkly star-reflection eyes."
   },
   "composition": "character centered facing right, full body visible, solid white background.",
   "technical": "game sprite ready, clean edges suitable for cutout, consistent size approximately 512x512 pixels, no ground/shadow.",

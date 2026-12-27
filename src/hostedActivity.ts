@@ -1,4 +1,5 @@
 import { getDestinationGameLevels, REEF_JOURNEY_STAGES, TRAIL_STAGES } from '../prototype/shared/trail-catalog.mjs';
+import { CHARACTERS } from '../prototype/shared/characters.mjs';
 import { FOREST_CHARACTERS } from '../prototype/shared/destinations.mjs';
 
 export const ACTIVITY_MESSAGE_VERSION = 1;
@@ -14,14 +15,7 @@ const gameByActivity = {
 type CompanionActivity = 'bubble-pop' | 'hungry-companion';
 export type HostedActivityId = keyof typeof gameByActivity;
 export type ProfileLanguage = 'en' | 'he';
-export type ProfileCharacter = 'princess' | 'dinosaur' | 'puppy' | 'unicorn';
-
-const PROFILE_EMOJI_BY_CHARACTER: Record<ProfileCharacter, string> = {
-  princess: '🌸',
-  dinosaur: '🫧',
-  puppy: '🐶',
-  unicorn: '🦄',
-};
+export type ProfileCharacter = keyof typeof CHARACTERS;
 
 const PROFILE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
@@ -63,7 +57,6 @@ export function readHostedActivityContext(): HostedActivityContext | null {
   const destination = params.get('destination');
   const freePlay = params.get('mode') === 'free';
   const supportedLanguages = new Set<ProfileLanguage>(['en', 'he']);
-  const supportedCharacters = new Set<ProfileCharacter>(['princess', 'dinosaur', 'puppy', 'unicorn']);
   const destinationValid = destination === 'wonder' || destination === 'forest' || destination === 'reef';
   const levels = destinationValid ? getDestinationGameLevels(destination) : null;
   const route = destination === 'reef' ? REEF_JOURNEY_STAGES : TRAIL_STAGES;
@@ -81,10 +74,10 @@ export function readHostedActivityContext(): HostedActivityContext | null {
     || profileName !== profileName.trim()
     || !profileEmoji
     || !supportedLanguages.has(profileLanguage as ProfileLanguage)
-    || !supportedCharacters.has(profileCharacter as ProfileCharacter)
+    || !Object.keys(CHARACTERS).includes(profileCharacter)
     || !Number.isInteger(stageId)
     || !slot
-    || PROFILE_EMOJI_BY_CHARACTER[profileCharacter as ProfileCharacter] !== profileEmoji) {
+    || CHARACTERS[profileCharacter as ProfileCharacter].emoji !== profileEmoji) {
     throw new Error('Invalid hosted activity context');
   }
 
