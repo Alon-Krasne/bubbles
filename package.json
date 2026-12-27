@@ -9,7 +9,7 @@
     "dev": "vite",
     "start": "vite",
     "preview": "vite preview",
-    "test:trail": "node --experimental-strip-types scripts/test-trail-catalog.mjs && node scripts/test-journey-order.mjs && node scripts/test-bridge-journey.mjs && node scripts/test-magic-reveal.mjs && node scripts/test-reveal-difficulty.mjs",
+    "test:trail": "node --experimental-strip-types scripts/test-trail-catalog.mjs && node scripts/test-journey-order.mjs && node scripts/test-bridge-journey.mjs && node scripts/test-bridge-audio.mjs && node scripts/test-magic-reveal.mjs && node scripts/test-reveal-difficulty.mjs",
     "test:destinations": "node scripts/test-destination-saves.mjs",
     "test:track": "node scripts/test-track-progress.mjs",
     "test:vocabulary": "node --experimental-strip-types scripts/test-vocabulary.mjs",

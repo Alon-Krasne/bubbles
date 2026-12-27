@@ -6,13 +6,14 @@ import { resolve } from 'node:path';
 
 import { VOCAB_WORDS } from '../src/words.ts';
 import { GAME_LEVELS, TRAIL_STAGES, getGameLevel } from '../prototype/shared/trail-catalog.mjs';
+import { bridgeAudioClips } from './bridge-audio-clips.mjs';
 import { painterAudioClips } from './painter-audio-clips.mjs';
 
 const MODEL = 'gemini-3.1-flash-tts-preview';
 const VERIFIER_MODEL = 'gemini-3.8-flash';
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const OUTPUT_ROOT = resolve(import.meta.dirname, '../src/assets/audio/vocabulary/he');
-const MANIFEST_PATH = resolve(OUTPUT_ROOT, 'generation-manifest.json');
+const VOCABULARY_ROOT = resolve(import.meta.dirname, '../src/assets/audio/vocabulary/he');
+const BRIDGE_ROOT = resolve(import.meta.dirname, '../prototype/assets/magic-bridge/audio/he');
 const MAX_ATTEMPTS = 3;
 const CONCURRENCY = 4;
 const VOICE = 'Leda';
@@ -92,7 +93,7 @@ function readAudioPayload(interaction, label) {
 
 async function requestAudio(apiKey, clip) {
   const { transcript } = clip;
-  const uiGuidance = clip.uiId ? UI_GUIDANCE[clip.uiId] : null;
+  const uiGuidance = clip.guidance ?? (clip.uiId ? UI_GUIDANCE[clip.uiId] : null);
   const direction = uiGuidance
     ? [
       'Synthesize speech only. Do not speak these instructions.',
@@ -149,6 +150,8 @@ async function requestAudio(apiKey, clip) {
 function clipHash(clip) {
   const profile = clip.painterPrompt
     ? `${GENERATION_PROFILE}:painter`
+    : clip.guidance
+    ? `${GENERATION_PROFILE}:${clip.guidance}`
     : clip.uiId
     ? `${GENERATION_PROFILE}:${clip.uiId}:${UI_GUIDANCE[clip.uiId]}`
     : `${GENERATION_PROFILE}:word:${clip.english}`;
@@ -157,11 +160,13 @@ function clipHash(clip) {
     .digest('hex');
 }
 
-function saveManifest(manifest) {
-  mkdirSync(OUTPUT_ROOT, { recursive: true });
-  const temporaryManifest = `${MANIFEST_PATH}.tmp`;
+const manifestPath = root => resolve(root, 'generation-manifest.json');
+
+function saveManifest(root, manifest) {
+  mkdirSync(root, { recursive: true });
+  const temporaryManifest = `${manifestPath(root)}.tmp`;
   writeFileSync(temporaryManifest, `${JSON.stringify(manifest, null, 2)}\n`);
-  renameSync(temporaryManifest, MANIFEST_PATH);
+  renameSync(temporaryManifest, manifestPath(root));
 }
 
 function readManifestHash(entry) {
@@ -212,8 +217,8 @@ async function verifyClip(apiKey, audio, expected, mimeType) {
   throw new Error(`Hebrew audio verifier throttled for ${JSON.stringify(expected)}`);
 }
 
-async function generateClip(apiKey, clip, manifest) {
-  const output = resolve(OUTPUT_ROOT, clip.relativePath);
+async function generateClip(apiKey, root, clip, manifest) {
+  const output = resolve(root, clip.relativePath);
   const hash = clipHash(clip);
   const cachedEntry = manifest[clip.relativePath];
   const isVerified = typeof cachedEntry === 'object' && cachedEntry?.verified === true;
@@ -226,7 +231,7 @@ async function generateClip(apiKey, clip, manifest) {
     }
     if (await verifyClip(apiKey, readFileSync(output), clip.transcript, 'audio/mpeg')) {
       manifest[clip.relativePath] = { hash, verified: true };
-      saveManifest(manifest);
+      saveManifest(root, manifest);
       return `verified ${clip.relativePath}`;
     }
     console.log(`rejected cached ${clip.relativePath} (${VERIFIER_MODEL} heard something else)`);
@@ -247,7 +252,7 @@ async function generateClip(apiKey, clip, manifest) {
     renameSync(temporaryMp3, output);
     unlinkSync(temporaryWave);
     manifest[clip.relativePath] = { hash, verified: true };
-    saveManifest(manifest);
+    saveManifest(root, manifest);
     return `generated ${clip.relativePath}`;
   }
 
@@ -286,12 +291,13 @@ export function buildHebrewClips(vocabulary = VOCAB_WORDS) {
 }
 
 async function main() {
-  const clips = buildHebrewClips();
   execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
   const apiKey = readApiKey();
-  const manifest = existsSync(MANIFEST_PATH) ? JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) : {};
-  await runPool(clips, (clip) => generateClip(apiKey, clip, manifest));
-  console.log(JSON.stringify({ model: MODEL, voice: VOICE, clips: clips.length }));
+  for (const [root, clips] of [[VOCABULARY_ROOT, buildHebrewClips()], [BRIDGE_ROOT, bridgeAudioClips()]]) {
+    const manifest = existsSync(manifestPath(root)) ? JSON.parse(readFileSync(manifestPath(root), 'utf8')) : {};
+    await runPool(clips, (clip) => generateClip(apiKey, root, clip, manifest));
+    console.log(JSON.stringify({ model: MODEL, voice: VOICE, root, clips: clips.length }));
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {

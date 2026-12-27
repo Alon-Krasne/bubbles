@@ -14,6 +14,22 @@ const saved = world => read(`JSON.parse(bubblesSaveClient.getItem('${world}-rout
 const shoot = name => { if (shots) browser('screenshot', `${shots}/${name}.png`); };
 const threeStars = count => Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, 3]));
 
+// browser click scrolls the stop into the corner under the map header, so bring it to the middle and tap there.
+function tapStop(id) {
+  const { x, y, reachable } = read(`(() => {
+    const stop = document.querySelector('.world-stage[data-stage="${id}"]');
+    stop.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    const box = stop.getBoundingClientRect();
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height / 2);
+    return { x, y, reachable: stop.contains(document.elementFromPoint(x, y)) };
+  })()`);
+  assert.ok(reachable, `stop ${id} can be scrolled clear and tapped`);
+  browser('mouse', 'move', String(x), String(y));
+  browser('mouse', 'down');
+  browser('mouse', 'up');
+}
+
 function openMap(routes) {
   read(`(async () => {
     const saves = window.bubblesSaveClient;
@@ -47,8 +63,8 @@ function missBothWays({ from, width, planks }, name) {
   if (shots) browser('wait', '300');
   shoot(`${name}-start`);
   for (const [plank, advice] of [
-    [planks.find(length => from - length > width), /ארוך יותר/],
-    [planks.find(length => from - length < width), /קצר יותר/],
+    [planks.find(length => from - length > width), /גדול יותר/],
+    [planks.find(length => from - length < width), /קטן יותר/],
   ]) {
     click(`.bridge-tray [data-length="${plank}"]`);
     assert.equal(browser('get', 'text', '.bridge-equation').trim(), `${from} − ${plank} = ${from - plank}`, 'a miss shows what is really left');
@@ -58,10 +74,12 @@ function missBothWays({ from, width, planks }, name) {
     assert.ok(read(`(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
       const [bench, cover, left] = ['.bridge-bench', '.bench-cover', '.bench-left'].map(box);
+      const outline = box('.bridge-outline');
       const gap = document.querySelectorAll('.bridge-span')[1].getBoundingClientRect();
       const close = (a, b) => Math.abs(a - b) < 1.5;
       const choices = [...document.querySelectorAll('.bridge-tray button')].map(button => button.getBoundingClientRect());
       return bench.left >= 0 && close(cover.left, bench.left) && close(left.left, cover.right) && close(left.right, bench.right)
+        && close(outline.left, left.left) && close(outline.right, gap.right)
         && close(bench.right, gap.right) && close(cover.width / ${plank}, gap.width / ${width})
         && choices.every(choice => choice.top >= bench.bottom);
     })()`), `${name}: the planks share the gap's scale, line up under it, and clear the choices`);
@@ -86,6 +104,16 @@ function playBridge(chapterIndex, name, { example = false } = {}) {
       const r = button.getBoundingClientRect();
       return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width >= 44 && r.height >= 44;
     })`), `${name} ${crossing.width}: controls fit and stay touch-sized`);
+    if (i === 0) assert.ok(read(`(() => {
+      const back = document.querySelector('.bridge-back').getBoundingClientRect();
+      const nevet = document.querySelector('.nevet').getBoundingClientRect();
+      return back.bottom <= nevet.top || back.right <= nevet.left;
+    })()`), `${name}: the close button stays clear of Nevet`);
+    if (crossing.kind === 'addition') assert.ok(read(`(() => {
+      const gap = document.querySelectorAll('.bridge-span')[${i}].getBoundingClientRect();
+      return [...document.querySelectorAll('.bridge-tray button')].every(button =>
+        Math.abs(button.firstElementChild.getBoundingClientRect().width - gap.width * button.dataset.length / ${crossing.width}) < 1.5);
+    })()`), `${name} ${crossing.width}: every plank in the tray is drawn at its true length`);
     if (crossing.kind === 'subtraction') {
       assert.equal(read('window.sawExample'), example, `${name}: the example plays only until a child has finished a subtraction bridge`);
       missBothWays(crossing, `${name}-${i + 1}`);
@@ -172,14 +200,15 @@ try {
   click('.bridge-continue');
   waitFor(`document.querySelector("#traveller").dataset.stage === "${TRAIL_STAGES.length + reefBridge + 1}"`);
   assert.equal(saved('reef').progress[reefBridge], 3);
+  waitFor('!document.querySelector("#launch-overlay").classList.contains("is-visible")');
   browser('set', 'viewport', '320', '568');
-  click(`.world-stage[data-stage="${TRAIL_STAGES.length + reefBridge}"]`);
+  tapStop(TRAIL_STAGES.length + reefBridge);
   playBridge(11, 'chapter-12-phone');
   click('.bridge-continue');
   waitFor('!document.querySelector("#magic-bridge")');
   waitFor('!document.querySelector("#launch-overlay").classList.contains("is-visible")');
   browser('set', 'viewport', '844', '390');
-  click(`.world-stage[data-stage="${TRAIL_STAGES.length + reefBridge}"]`);
+  tapStop(TRAIL_STAGES.length + reefBridge);
   playBridge(11, 'chapter-12-landscape');
   click('.bridge-continue');
   waitFor('!document.querySelector("#magic-bridge")');

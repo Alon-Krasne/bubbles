@@ -2971,8 +2971,9 @@ body[data-loading] #profile-gate {
   .panel-copy h1 { font-size: 23px; }
   .play-button { min-width: 0; font-size: 19px; }
 }
+/* One row on phones: a second row would cover the highest Reef stops, which cannot scroll any lower. */
 @media (max-width: 579px) {
-  .world-chrome .world-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .world-chrome .destinations-nav-button { flex-direction: column; min-width: 0; padding: 4px 2px; gap: 1px; font-size: 12px; }
 }
 @media (min-width: 580px) and (max-width: 900px) and (max-height: 480px) {
   .world-chrome { grid-template-columns: minmax(120px, 1fr) auto; }
