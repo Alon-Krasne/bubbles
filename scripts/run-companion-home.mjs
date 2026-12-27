@@ -22,6 +22,7 @@ try {
   await test('seed');
   await Promise.all([test('play'), test('layouts')]);
   await test('handoff');
+  await test('conflict');
 } finally {
   lines.close();
   if (server.exitCode === null && server.signalCode === null) {

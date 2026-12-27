@@ -219,6 +219,42 @@ const parts = {
       homeIsOpen: Boolean(document.querySelector('.companion-home')), mapIsBlocked: document.getElementById('world').inert,
     })), { homeIsOpen: true, mapIsBlocked: true }, 'Escape cannot reopen the map after another tab takes over');
   },
+  conflict() {
+    const openSettings = {
+      map() {
+        openMap('tom');
+        click('#profile-button');
+        click('#edit-profile-button');
+      },
+      gate() {
+        browser('open', 'http://127.0.0.1:8788/prototype/world-map.html');
+        browser('wait', '.gate-profile-choice');
+        click('.gate-profile-card:has([data-profile="tom"]) .gate-profile-edit');
+      },
+    };
+    for (const [entry, open] of Object.entries(openSettings)) {
+      open();
+      const status = run(async () => {
+        await window.bubblesSaveClient.flush();
+        const { revision, value } = JSON.parse(localStorage.getItem('bubbles-cloud-saves-v1'))['home-tom'];
+        const save = JSON.parse(value);
+        const response = await fetch('/api/saves/home-tom', {
+          method: 'PUT', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ revision, value: JSON.stringify({ ...save, stars: save.stars + 1 }) }),
+        });
+        return response.status;
+      });
+      assert.equal(status, 200, 'Another device saves this child first');
+      click('#add-stars-button');
+      browser('wait', '--fn', "document.body.innerText.includes('ההתקדמות השתנתה במכשיר אחר')");
+      browser('press', 'Escape');
+      assert.deepEqual(run(() => ['profile-editor', 'world', 'profile-gate'].map(id => document.getElementById(id).inert)), [true, true, true],
+        `Escape cannot leave settings opened from the ${entry} during a save conflict`);
+      assert.equal(run(() => document.getElementById('profile-editor').hidden), false);
+      click('.save-status-panel button');
+      browser('wait', '.gate-profile-choice');
+    }
+  },
   layouts() {
     openHome('tom');
     assert.equal(stars(), 10, 'Another child has separate stars');

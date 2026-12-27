@@ -1810,6 +1810,8 @@ forestStoriesButton.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (event) => {
+  // Only the save client makes the editor inert, when it locks the whole page because this tab can no longer save.
+  if (profileEditor.inert) return;
   if (document.querySelector('dialog[open], .companion-home')) return;
   const modal = !forestMilestoneDialog.hidden ? forestMilestoneDialog : !forestCharacterPicker.hidden ? forestCharacterPicker : null;
   if (modal && event.key === 'Tab') {
