@@ -37,16 +37,19 @@ export function planTrailWalk(points, from, to, facing, { alreadyMoving = false 
     point = next;
   }
   const distance = route.at(-1).distance;
-  const easeIn = alreadyMoving ? 0 : EASE_MS;
-  const easing = (easeIn + EASE_MS) / 2;
-  const duration = distance === 0 ? 0 : Math.min((distance / PIXELS_PER_SECOND) * 1000 + easing, LONGEST_WALK_MS);
+  const walkMs = (distance / PIXELS_PER_SECOND) * 1000;
+  // A walk too short for the full easing spends all of its ground on it.
+  const easeOut = Math.min(EASE_MS, alreadyMoving ? walkMs * 2 : walkMs);
+  const easeIn = alreadyMoving ? 0 : easeOut;
+  const easing = (easeIn + easeOut) / 2;
+  const duration = Math.min(walkMs + easing, LONGEST_WALK_MS);
   const speed = distance / (duration - easing);
   const stepLength = Math.max(STEP_PIXELS, speed * FASTEST_STEP_MS);
 
   const distanceAt = (elapsed) => {
     if (elapsed < easeIn) return speed * elapsed ** 2 / (2 * easeIn);
     const left = duration - elapsed;
-    if (left < EASE_MS) return distance - speed * left ** 2 / (2 * EASE_MS);
+    if (left < easeOut) return distance - speed * left ** 2 / (2 * easeOut);
     return speed * (elapsed - easeIn / 2);
   };
   return {
@@ -54,7 +57,7 @@ export function planTrailWalk(points, from, to, facing, { alreadyMoving = false 
     at(elapsed) {
       if (elapsed >= duration) return { position: to, facing, pose: 'idle_1' };
       const walked = distanceAt(elapsed);
-      const end = Math.max(1, route.findIndex(sample => sample.distance > walked));
+      const end = Math.max(1, route.findIndex(sample => sample.distance >= walked));
       const [a, b] = [route[end - 1], route[end]];
       return {
         position: a.position + (b.position - a.position) * ((walked - a.distance) / (b.distance - a.distance)),

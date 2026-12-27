@@ -35,6 +35,20 @@ assert.equal(redirected.at(0).position, 4.5, 'a new tap continues from where the
 assert.ok(4.5 - redirected.at(20).position > 0.015, 'and keeps its pace');
 assert.equal(redirected.at(redirected.duration).position, 2);
 
+for (const alreadyMoving of [false, true]) {
+  for (const from of [3.7, 3.8, 3.9, 3.99, 3.999, 4.001, 4.01, 4.1, 4.2, 4.3]) {
+    const name = `a short walk from ${from}${alreadyMoving ? ' while moving' : ''}`;
+    const short = planTrailWalk(line, from, 4, 1, { alreadyMoving });
+    const frames = Array.from({ length: 101 }, (_, i) => short.at(short.duration * (i / 100)));
+    near(frames[0].position, from, `${name} starts where the character is`);
+    assert.deepEqual(frames.at(-1), { position: 4, facing: from < 4 ? 1 : -1, pose: 'idle_1' }, `${name} arrives`);
+    const left = frames.map(frame => Math.abs(4 - frame.position));
+    assert.ok(left.every((gap, i) => i === 0 || gap < left[i - 1]), `${name} only ever gets closer`);
+    assert.ok(frames.every(frame => (frame.position - 4) * (from - 4) >= 0), `${name} never overshoots`);
+    assert.ok(frames.slice(0, -1).every(frame => /^walk_[123]$/.test(frame.pose)), `${name} always shows a walk frame`);
+  }
+}
+
 assert.equal(planTrailWalk(line, 0, 35, 1).duration, 3000, 'crossing the map never keeps a child waiting');
 assert.equal(planTrailWalk(line, 35, 35, -1).at(0).pose, 'idle_1', 'tapping the current stop stays put');
 console.log('PASS: trail walks curve through every stop, ease, cycle frames, turn, redirect, and stay short.');
